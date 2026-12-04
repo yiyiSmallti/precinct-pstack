@@ -1,0 +1,37 @@
+{
+  "name": "@precinct/pstack",
+  "version": "0.1.0",
+  "description": "将 Lauren Tan 的 pstack 技能与工作手册带入 Alcove 个人工作区的 dsh 会话。",
+  "license": "MIT",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "skills",
+    "agents",
+    "cordis.patch.yml",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20",
+    "dsh": ">=0.2.1-rc.5 <0.3.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "alcove": {
+    "protocol": 1,
+    "host": ">=0.1.0 <0.2.0",
+    "capabilities": [],
+    "profiles": [
+      "personal"
+    ]
+  }
+}

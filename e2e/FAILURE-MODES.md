@@ -1,0 +1,20 @@
+# pstack dsh end-to-end failure coverage
+
+Run `e2e/run.sh <new-output-dir>` with Node and pnpm on PATH. If npm's global
+root belongs to a different Node installation, set `PSTACK_E2E_DSH` to
+dsh's actual `lib/bin.js`. Each run builds a fresh tarball and records evidence
+in the specified directory. The real CLI runs against a scripted local model
+using disposable home and project directories.
+
+| Failure mode | Assertion and evidence |
+| --- | --- |
+| The tarball omits a skill, playbook, agent, or supporting file | Inspect the actual build tarball against the upstream allowlist and the staged skill tree. Require all 51 skill entry points, 19 playbooks, both agent documents, and the package entry point. The two required references must also be readable by dsh after installation. Keep the tarball and archive listing. |
+| The prerelease host is rejected by `engines.dsh` or the bundle is never selected | Run the real `dsh plugin --profile <profile> add <tgz>` without a version exemption, then boot that same headless profile. Record the CLI version, package version, declared range, install status, and first model request. |
+| The bundle loads but silently skips registration, or registers skills as unavailable to users | Invoke the shipped skill names through dsh's slash entry point. Require one matching `skill_content` block with the corresponding installed instructions and base directory for each name. A missing overlay or an unresolved slash command fails even when dsh returns a polite final answer. |
+| The skill has the wrong base, the references are missing, or they resolve against the project | Extract the advertised base from the first request and verify it points to the installed package in the temporary profile. Resolve `playbooks/bug-fix.md` and `../principle-fix-root-causes/SKILL.md` against that base. For each real `read` call, require the matching tool result and the actual packaged text in the next model request. |
+| YAML name and description forms are misparsed, truncated, or cause a skill to be skipped | Install a separate tarball containing the same bundle plus temporary skill documents that exercise plain, single-quoted, double-quoted, folded `>-`, and literal `\|` values for both fields. Require their decoded names and descriptions in the real model skill catalog, where dsh normalizes description whitespace. The first run exercises the shipped tarball unchanged. |
+| User-only skills leak into the model catalog | Inspect every `available_skills` block from the shipped profile for all 51 names. A visible workspace skill is the positive control for catalog discovery. Slash invocation must still inject the requested pstack skill. |
+| The fake model claims success even though dsh did not fix the project | Execute `add(7, 2)` before the CLI turn and record `5`. Ask dsh's real file tool to replace subtraction with addition, require its tool result on the next request, then execute the same call and record `9`. Require the final answer on stdout and exit status 0. |
+| Auxiliary title generation interleaves a model request without the task catalog or tool result | Disable `session-title-llm` only in the disposable profile. Use the shipped `llm-pi-ai` provider with an explicit loopback OpenAI Chat Completions route. Require exactly five task requests and retain the profile patch. Unexpected routes or extra requests fail the run. |
+| A real endpoint, account, or user configuration affects the run | Start an ephemeral loopback endpoint, give the child an allowlisted environment with disposable HOME and DSH_HOME, and check that every model turn reaches the fake backend using the designated test credential. Retain request bodies and CLI streams. |
+| A disposed bundle leaves stale registrations in a running host | The one-shot headless CLI provides no model request after same-process bundle disposal. Its exit status and the driver cleaning up its disposable home are observable. A live unload or reload probe would be needed to verify that registrations disappear from a still-running host. |

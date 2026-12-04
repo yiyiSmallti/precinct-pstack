@@ -1,0 +1,152 @@
+{
+  "repository": "https://github.com/cursor/plugins.git",
+  "commit": "dd030dda751effb4c09931ecf0179c138b1ffa58",
+  "root": "pstack",
+  "skills": {
+    "include": [
+      "architect",
+      "arena",
+      "benchmark-checklist",
+      "blast-radius",
+      "bro",
+      "correct",
+      "create-verification-skill",
+      "figure-it-out",
+      "how",
+      "in-your-own-words",
+      "interrogate",
+      "ketchup",
+      "maintain-verification-skill",
+      "no-comments",
+      "poteto-help",
+      "poteto-mode",
+      "principle-attack-the-premise",
+      "principle-boundary-discipline",
+      "principle-build-the-lever",
+      "principle-encode-lessons-in-structure",
+      "principle-exhaust-the-design-space",
+      "principle-experience-first",
+      "principle-explain-the-number",
+      "principle-fix-root-causes",
+      "principle-foundational-thinking",
+      "principle-guard-the-context-window",
+      "principle-laziness-protocol",
+      "principle-make-operations-idempotent",
+      "principle-migrate-callers-then-delete-legacy-apis",
+      "principle-minimize-reader-load",
+      "principle-model-the-domain",
+      "principle-never-block-on-the-human",
+      "principle-outcome-oriented-execution",
+      "principle-prove-it-works",
+      "principle-redesign-from-first-principles",
+      "principle-separate-before-serializing-shared-state",
+      "principle-sequence-verifiable-units",
+      "principle-subtract-before-you-add",
+      "principle-test-behavior-not-implementation",
+      "principle-type-system-discipline",
+      "reflect",
+      "reframe",
+      "sharpen",
+      "show-me-your-work",
+      "swarm",
+      "tdd",
+      "teach",
+      "technical-writing",
+      "typescript-best-practices",
+      "unslop",
+      "why"
+    ],
+    "exclude": [
+      "setup-pstack",
+      "recall",
+      "automate-me",
+      "ketchup-video",
+      "make-bot-ui",
+      "statechart",
+      "create-formal-verification-skill",
+      "maintain-formal-verification-skill"
+    ]
+  },
+  "playbooks": {
+    "include": [
+      "authoring-a-skill",
+      "autonomous-run",
+      "autopilot-stack",
+      "babysit",
+      "bug-fix",
+      "eval",
+      "feature",
+      "hillclimb",
+      "investigation",
+      "multi-phase-plan",
+      "opening-a-pr",
+      "pause-safely",
+      "perf-issue",
+      "prototype",
+      "refactoring",
+      "runtime-forensics",
+      "session-pickup",
+      "trace-forensics",
+      "visual-parity"
+    ],
+    "exclude": [
+      "shipping",
+      "autopilot-full",
+      "worktree-cleanup"
+    ]
+  },
+  "agents": [
+    "poteto-agent.md",
+    "comment-sicko.md"
+  ],
+  "excludePaths": [
+    "skills/poteto-mode/scripts/",
+    "skills/poteto-mode/references/bugbot-triage.md",
+    "automations/",
+    "docs/"
+  ],
+  "license": "LICENSE",
+  "modificationsCopyright": "Copyright (c) 2026 Precinct series contributors",
+  "lint": {
+    "patterns": [
+      {
+        "name": "Cursor plugin dependencies",
+        "pattern": "cursor-team-kit|/deslop\\b|\\bcontrol-(?:ui|cli)\\b"
+      },
+      {
+        "name": "Bugbot",
+        "pattern": "bugbot"
+      },
+      {
+        "name": "Cursor paths",
+        "pattern": "\\.cursor/|~\\/\\.cursor|pstack-models\\.mdc"
+      },
+      {
+        "name": "Cursor subagent type",
+        "pattern": "subagent_type[\"']?\\s*[:=]\\s*[\"']?poteto-agent"
+      },
+      {
+        "name": "Cursor Task fields",
+        "pattern": "\\brun_in_background\\b|\\breadonly[\"']?\\s*[:=]|\\benvironment[\"']?\\s*[:=]\\s*[\"']?cloud\\b"
+      },
+      {
+        "name": "Cursor model slugs",
+        "pattern": "\\bclaude-[\\w.-]*-fast\\b|\\bgemini-[\\w.-]+|\\bfable\\b"
+      },
+      {
+        "name": "Cursor-only services",
+        "pattern": "Cursor (?:Automations|cloud agents)|\\bis_background\\s*:"
+      },
+      {
+        "name": "Cursor built-in commands",
+        "pattern": "/loop\\b|/add-plugin\\b|/create-skill\\b|option\\s*\\+\\s*enter"
+      }
+    ]
+  },
+  "local": {
+    "root": "local",
+    "skills": [
+      "test-strategy"
+    ]
+  }
+}

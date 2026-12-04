@@ -1,0 +1,3 @@
+- insert:
+    - id: precinct-pstack
+      name: '@precinct/pstack'
