@@ -11,13 +11,14 @@
 | 补丁 | 负责内容 |
 | --- | --- |
 | [001-poteto-mode.patch](patches/001-poteto-mode.patch) | 入口、worker、默认 agent brief 和不阻塞原则：确认计划范围、需停下的外部操作、PR 待评审终点、通用子代理与会话模型。 |
-| [002-poteto-help.patch](patches/002-poteto-help.patch) | 帮助页及 prompting、recipes：改用 Alcove 插件与 dsh `/name`，删除未收录入口和缺失文档链接。 |
+| [002-poteto-help.patch](patches/002-poteto-help.patch) | 帮助页及 prompting、recipes：改用 Alcove 插件与运行时 `/name`，删除未收录入口和缺失文档链接。 |
 | [003-runtime-subagents.patch](patches/003-runtime-subagents.patch) | arena、swarm、interrogate、how 和 no-comments：运行时子代理、绝对 brief 路径、同模型不同立场及面板披露。 |
 | [004-pr-playbooks.patch](patches/004-pr-playbooks.patch) | opening-a-pr、babysit、autopilot-stack、autonomous-run、session-pickup：PATH 上的 gh/glab、本地 worktree、停止自动合并与外发消息。 |
 | [005-kept-content-portability.patch](patches/005-kept-content-portability.patch) | 其余保留内容中的 Cursor 路径、模型、内置命令和裁剪后引用；项目技能写入 `.agents/skills/`。 |
+| [006-test-strategy.patch](patches/006-test-strategy.patch) | bug-fix、feature、refactoring 与 tdd 接入本地 test-strategy。 |
 
 `scripts/sync.mjs` 同时检查排除名称、Cursor 专用依赖和字段、模型标识、内置命令及包内 Markdown 相对链接。规则集中在 `upstream.json` 的选择和 `lint.patterns` 中，链接存在性由同步器统一检查。
 
 根目录与包内的 `LICENSE` 都保留上游文本，并在其后追加 `Copyright (c) 2026 Precinct series contributors (modifications)`。
 
-本地 dsh 接口核对：`@deepseek-ai/dsh-skill` 的 `SkillRegistration` 支持 `path`、`resourceBase`、`invocation`；`register()` 通过 `ScopedLayers.effect()` 把清理函数绑定调用方 Cordis context。同步的 `apply()` 直接注册即可，不需要重复挂载 disposer。包的 Cordis patch 只插入自身；宿主 profile 需提供 `skills` 注册表，用户调用还需要技能消费工具。真实 headless profile 的完整链路由 `e2e/run.sh` 验证。
+ADR 0009 第 3 期起，包只通过 `alcove.skillDirs` 交付技能，Alcove >=0.2.0 将解包目录传入运行时的 `ALCOVE_PLUGIN_SKILL_DIRS`。不再包含 `apply()`、Cordis patch 或注册器。Index 的实际目录、显式调用及资源读取由 `e2e/run.sh` 对构建后的 tarball 验证。

@@ -1,559 +1,461 @@
-import os from 'node:os'
+// Real packed plugin + real Index stdio + a local scripted model. Failure modes:
+// - missing runtime, wrong tarball inventory/bytes, missing attachments or scripts;
+// - legacy bundle metadata, wrong host range, install hooks or runtime dependencies;
+// - hidden/duplicate skills, wrong descriptions, lost invocation body/resource base;
+// - relative playbook/principle/agent reads resolving outside the extracted package;
+// - model claims success without a real edit, or packaged test-strategy cannot run;
+// - inherited credentials/config, unexpected model requests, tool/session failures;
+// - failed shutdown or hung runtime accepted as success. See FAILURE-MODES.md.
 import assert from 'node:assert/strict'
-import { execFile } from 'node:child_process'
-import {
-  appendFileSync, copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync,
-  realpathSync, rmSync, writeFileSync,
-} from 'node:fs'
-import { createServer } from 'node:http'
+import { execFile, spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { once } from 'node:events'
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { appendFileSync, copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import os from 'node:os'
+import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 
-// Reports are committed to a public repository; keep the local home directory out of them.
-const tilde = (value) => value.replace(os.homedir(), '~')
-
-const exec = promisify(execFile)
 const root = fileURLToPath(new URL('../', import.meta.url))
-const prompt = '/poteto-mode the add() in calc.js returns a-b, fix it'
-const answer = 'Fixed calc.js: add now returns a + b.'
+const exec = promisify(execFile)
+const upstream = JSON.parse(readFileSync(path.join(root, 'upstream.json'), 'utf8'))
+const names = [...upstream.skills.include, ...upstream.local.skills].sort()
 const testKey = 'pstack-e2e-local-only'
 const control = 'pstack-e2e-visible-control'
 const broken = 'exports.add = (a, b) => a - b\n'
 const fixed = broken.replace('a - b', 'a + b')
-const playbook = 'playbooks/bug-fix.md'
-const principle = '../principle-fix-root-causes/SKILL.md'
+const checks = Object.fromEntries([
+  'runtime', 'build', 'archive', 'manifest', 'catalog', 'invocations',
+  'playbook', 'principle', 'agents', 'repro', 'edit', 'fixed', 'strategy', 'isolation', 'final',
+].map(id => [id, { status: 'NOT RUN', evidence: '' }]))
+const metadata = { node: process.version, upstream: upstream.commit }
+let output, env, project, phase, failure
+const read = file => readFileSync(file, 'utf8')
+const json = file => JSON.parse(read(file))
+const write = (file, content) => writeFileSync(path.join(output, file), content)
+const dump = (file, value) => write(file, JSON.stringify(value, null, 2) + '\n')
+const sha = file => createHash('sha256').update(readFileSync(file)).digest('hex')
+const pass = (id, evidence) => { checks[id] = { status: 'PASS', evidence } }
+const textOf = value => typeof value === 'string' ? value : (value ?? []).map(b => b.text ?? '').join('\n')
+const call = (id, name, args) => ({ id, name, args })
 
-// Every packaged skill: upstream selection plus Precinct's local skills.
-const manifest = JSON.parse(readFileSync(new URL('../upstream.json', import.meta.url), 'utf8'))
-const SKILLS = [...manifest.skills.include, ...manifest.local.skills]
-
-const checks = new Map([
-  ['cli', 'Installed dsh version and executable'],
-  ['build', 'Fresh build and pinned upstream commit'],
-  ['archive', `Tarball contains ${SKILLS.length} skills, ${manifest.playbooks.include.length} playbooks, both agents and package files`],
-  ['install', 'Shipped headless profile accepted the tarball and engines.dsh'],
-  ['repro', 'Original add(7, 2) returns 5'],
-  ['skill', 'Request 1 contains poteto-mode, its installed base, and its packaged instructions'],
-  ['catalog', `Real skill tool and filesystem control visible, all ${SKILLS.length} pstack names absent from the model catalog`],
-  ['playbook', 'Request 2 contains the complete bug-fix playbook in the matching read result'],
-  ['principle', 'Request 3 contains the complete root-cause principle in the matching read result'],
-  ['calc-read', 'Request 4 contains the original calc.js in the matching read result'],
-  ['edit', 'Request 5 contains the successful dsh edit result'],
-  ['final', 'Final answer printed and headless CLI exited 0'],
-  ['fixed', 'Edited calc.js returns 9 from the same add(7, 2) command'],
-  ['registrations', `All ${SKILLS.length} packaged skills resolve through user slash invocation`],
-  ['frontmatter', 'Five frontmatter name and description forms appear decoded in the model catalog'],
-  ['isolation', 'Isolated home and project, fake credential, expected loopback model turns'],
-].map(([id, label]) => [id, { label, status: 'NOT RUN', detail: '' }]))
-
-const metadata = { Node: process.version }
-let output
-let env
-let project
-let dsh
-let phase
-let failure
-
-function pass(id, detail = '') {
-  Object.assign(checks.get(id), { status: 'PASS', detail })
-}
-
-const read = (path) => readFileSync(path, 'utf8')
-const json = (path) => JSON.parse(read(path))
-const write = (name, content) => writeFileSync(join(output, name), content)
-const dump = (name, value) => write(name, JSON.stringify(value, null, 2) + '\n')
-
-async function command(log, executable, args, options = {}) {
-  const { cwd = project, baseURL } = options
-  const childEnv = baseURL ? { ...env, DEEPSEEK_BASE_URL: baseURL, DEEPSEEK_API_KEY: testKey } : env
+async function command(log, executable, args, cwd = project) {
   try {
-    const result = await exec(executable, args, { cwd, env: childEnv, timeout: 120_000, maxBuffer: 8 * 1024 * 1024 })
-    if (log) {
-      write(`${log}.stdout.log`, result.stdout)
-      write(`${log}.stderr.log`, result.stderr)
-    }
+    const result = await exec(executable, args, { cwd, env, timeout: 120_000, maxBuffer: 16 << 20 })
+    write(`${log}.stdout.log`, result.stdout)
+    write(`${log}.stderr.log`, result.stderr)
     return result.stdout
   } catch (error) {
-    if (log) {
-      write(`${log}.stdout.log`, error.stdout ?? '')
-      write(`${log}.stderr.log`, error.stderr ?? '')
-    }
-    throw new Error(`${log ?? executable} failed (${error.signal ?? error.code ?? 'spawn error'}). ${(error.stderr || error.stdout || error.message).trim().slice(-2500)}`, { cause: error })
+    write(`${log}.stdout.log`, error.stdout ?? '')
+    write(`${log}.stderr.log`, error.stderr ?? '')
+    throw new Error(`${log} failed: ${error.stderr || error.message}`, { cause: error })
   }
 }
-
-function cli(log, args, baseURL) {
-  return command(log, process.execPath, [dsh, ...args], { baseURL })
+function filesUnder(dir, prefix = '') {
+  return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const file = path.join(prefix, entry.name)
+    assert.ok(entry.isFile() || entry.isDirectory(), `Unexpected non-regular file: ${file}`)
+    return entry.isDirectory() ? filesUnder(path.join(dir, entry.name), file) : [file]
+  }).sort()
 }
-
-function filesUnder(directory, prefix = '') {
-  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(prefix, entry.name)
-    return entry.isDirectory() ? filesUnder(join(directory, entry.name), path) : [path]
-  })
+// Shipped descriptions use plain or quoted single-line scalars. Fail explicitly
+// if upstream adds a new form so expected text never comes from Index's parser.
+function skill(file) {
+  const source = read(file)
+  const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(source)
+  assert.ok(match, `Missing frontmatter: ${file}`)
+  const raw = /^description: (.+)$/m.exec(match[1])?.[1]
+  assert.ok(raw && !/^[>|]/.test(raw), `Unsupported description form: ${file}`)
+  const description = raw.startsWith('"') ? JSON.parse(raw) : raw.startsWith("'")
+    ? raw.slice(1, -1).replaceAll("''", "'") : raw.replace(/\s+#.*$/, '')
+  const hidden = /^disable-model-invocation:\s*(?:true|True|TRUE)\s*$/m.test(match[1])
+  return { file, base: path.dirname(file), description, hidden, body: source.slice(match[0].length).trim() }
 }
-
-function texts(content) {
-  return typeof content === 'string' ? content : (content ?? []).map((part) => part.text ?? '').join('\n')
-}
-
-function requestText(request) {
-  return request.messages.map((message) => texts(message.content)).join('\n')
-}
-
-function catalog(request) {
-  return Array.from(requestText(request).matchAll(/<available_skills>\n([\s\S]*?)\n<\/available_skills>/g),
-    ([, body]) => body).join('\n')
-}
-
-function assertCatalog(request, names) {
-  const entries = catalog(request)
-  assert.ok(entries.includes(`- \`${control}\`: `), 'Workspace skill is missing from available_skills')
-  assert.ok(request.tools?.some((tool) => (tool.function ?? tool).name === 'skill'), 'The real skill tool is missing')
-  const listed = new Set(Array.from(entries.matchAll(/^- `([a-z0-9-]+)`: /gm), ([, name]) => name))
-  assert.deepEqual(names.filter((name) => listed.has(name)), [], 'User-only pstack skills leaked into available_skills')
-  return entries
-}
-
-function assertSkill(request, name, installedSkills) {
-  const matches = Array.from(requestText(request).matchAll(
-    new RegExp(`<skill_content name="${name}">([\\s\\S]*?)</skill_content>`, 'g'),
-  ))
-  assert.equal(matches.length, 1, `Expected one slash invocation for /${name}`)
-  const block = matches[0][1]
-  const base = /^Base directory for this skill: (.+)$/m.exec(block)?.[1]
-  assert.ok(base && isAbsolute(base), `/${name} has no absolute Base directory`)
-  const physicalBase = realpathSync(base.replaceAll('&lt;', '<').replaceAll('&amp;', '&'))
-  assert.equal(physicalBase, join(installedSkills, name), `Wrong installed Base directory for /${name}`)
-  const body = /<skill_instructions>\n([\s\S]*?)\n<\/skill_instructions>/.exec(block)?.[1]
-  const file = read(join(physicalBase, 'SKILL.md'))
-  const frontmatter = /^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/.exec(file)?.[0]
-  assert.ok(frontmatter && body !== undefined, `Missing frontmatter or instructions for /${name}`)
-  assert.equal(body.trim(), file.slice(frontmatter.length).trim(), `Wrong instructions for /${name}`)
-  return physicalBase
-}
-
-function toolResult(request, id) {
-  for (const message of request.messages.toReversed()) {
-    if (message.role === 'tool' && message.tool_call_id === id) return texts(message.content)
-    if (!Array.isArray(message.content)) continue
-    const result = message.content.find((part) => part.type === 'tool_result' && part.tool_use_id === id)
-    if (result) {
-      assert.notEqual(result.is_error, true, `dsh tool ${id} failed: ${texts(result.content)}`)
-      return texts(result.content)
+function catalog(request, skills) {
+  const system = request.messages.filter(m => ['system', 'developer'].includes(m.role)).map(m => textOf(m.content)).join('\n')
+  // Upstream marks most pstack skills disable-model-invocation: they stay out
+  // of the model catalog and load only when the user types /name.
+  for (const [name, info] of skills) {
+    if (info.hidden) {
+      assert.ok(!system.includes(`- **${name}** (`), `User-only skill leaked into the model catalog: ${name}`)
+      continue
     }
+    const line = `- **${name}** (${info.file}): ${info.description}`
+    assert.equal(system.split('\n').filter(l => l === line).length, 1, `Missing/duplicate catalog entry or wrong description: ${name}`)
   }
-  assert.fail(`Missing dsh tool result for ${id}`)
+  assert.ok(system.includes(`- **${control}**`), 'Workspace positive control missing')
+  for (const name of ['read', 'edit', 'write', 'bash']) {
+    assert.ok(request.tools.some(t => t.function.name === name), `Missing Index tool: ${name}`)
+  }
+}
+function invocation(request, name, info) {
+  const user = request.messages.filter(m => m.role === 'user').map(m => textOf(m.content)).join('\n')
+  const blocks = [...user.matchAll(new RegExp(`<skill_content name="${name}">([\\s\\S]*?)</skill_content>`, 'g'))]
+  assert.equal(blocks.length, 1, `Missing/duplicate invocation: ${name}`)
+  assert.ok(blocks[0][1].includes(`Base directory for this skill: ${info.base}\n`), `Wrong base: ${name}`)
+  assert.ok(blocks[0][1].trimEnd().endsWith(info.body), `Wrong skill body: ${name}`)
+  return info.base
+}
+function result(request, id) {
+  const matches = request.messages.filter(m => m.role === 'tool' && m.tool_call_id === id)
+  assert.equal(matches.length, 1, `Missing/duplicate result: ${id}`)
+  return textOf(matches[0].content)
+}
+function assertRead(request, id, file) {
+  const numbered = read(file).split('\n').map((line, i) => `${i + 1}: ${line}`).join('\n')
+  assert.equal(result(request, id), numbered, `Wrong read result: ${file}`)
 }
 
-function assertRead(request, id, file, expected) {
-  const result = toolResult(request, id)
-  const envelope = /^<path>([^\n]+)<\/path>\n<type>file<\/type>\n<content>\n([\s\S]*?)\n\n\(End of file - total (\d+) lines\)\n<\/content>$/.exec(result)
-  assert.ok(envelope, `Missing complete file content for ${id}: ${result.slice(0, 400)}`)
-  assert.equal(realpathSync(resolve(project, envelope[1])), file, `Wrong file returned for ${id}`)
-  const lines = expected.replaceAll('\r\n', '\n').replace(/\n$/, '').split('\n')
-  assert.equal(Number(envelope[3]), lines.length)
-  assert.equal(envelope[2], lines.map((line, index) => `${index + 1}: ${line}`).join('\n'), `Wrong contents for ${id}`)
-}
-
-const call = (id, name, input) => ({ id, name, input })
-
-function messagesSSE(model, response) {
-  const tool = typeof response !== 'string'
-  const block = tool
-    ? { type: 'tool_use', id: response.id, name: response.name, input: {} }
-    : { type: 'text', text: '' }
-  const delta = tool
-    ? { type: 'input_json_delta', partial_json: JSON.stringify(response.input) }
-    : { type: 'text_delta', text: response }
-  return [
-    { type: 'message_start', message: { id: 'msg_pstack_e2e', type: 'message', role: 'assistant', model, content: [], stop_reason: null, usage: { input_tokens: 10, output_tokens: 0 } } },
-    { type: 'content_block_start', index: 0, content_block: block },
-    { type: 'content_block_delta', index: 0, delta },
-    { type: 'content_block_stop', index: 0 },
-    { type: 'message_delta', delta: { stop_reason: tool ? 'tool_use' : 'end_turn' }, usage: { output_tokens: 5 } },
-    { type: 'message_stop' },
-  ].map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`).join('')
-}
-
-function openAISSE(model, response) {
-  const tool = typeof response !== 'string'
-  const delta = tool
-    ? { role: 'assistant', tool_calls: [{ index: 0, id: response.id, type: 'function', function: { name: response.name, arguments: JSON.stringify(response.input) } }] }
-    : { role: 'assistant', content: response }
-  const frame = { id: 'chatcmpl-pstack-e2e', object: 'chat.completion.chunk', created: 1, model }
-  const chunks = [
-    { ...frame, choices: [{ index: 0, delta, finish_reason: null }] },
-    { ...frame, choices: [{ index: 0, delta: {}, finish_reason: tool ? 'tool_calls' : 'stop' }] },
-    { ...frame, choices: [], usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 } },
-  ]
-  return chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join('') + 'data: [DONE]\n\n'
-}
-
-async function fakeModel() {
-  const scenarios = new Map()
-  const unexpected = []
+async function modelServer(skills) {
+  const scenarios = []
+  const errors = []
+  let active
   const server = createServer(async (req, res) => {
     try {
-      const path = new URL(req.url, 'http://127.0.0.1').pathname
-      const authorized = req.headers['x-api-key'] === testKey || req.headers.authorization === `Bearer ${testKey}`
-      appendFileSync(join(output, 'http.jsonl'), JSON.stringify({ method: req.method, path, authorized }) + '\n')
-      assert.ok(authorized, `Unexpected credential on ${req.method} ${path}`)
-      if (req.method === 'GET' && path.endsWith('/models')) {
-        res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({
-          object: 'list', data: [{ id: 'deepseek-flash', object: 'model' }],
-        }))
-        return
-      }
-      const match = /^\/([a-z-]+)\/(?:v1\/)?(messages|chat\/completions)$/.exec(path)
-      const scenario = match && scenarios.get(match[1])
-      assert.ok(req.method === 'POST' && scenario, `Unexpected model route ${req.method} ${path}`)
+      const authorized = req.headers.authorization === `Bearer ${testKey}`
+      appendFileSync(path.join(output, 'http.jsonl'), JSON.stringify({ method: req.method, path: req.url, authorized }) + '\n')
+      assert.equal(req.method, 'POST')
+      assert.equal(req.url, '/v1/chat/completions')
+      assert.ok(authorized, 'Wrong fake model credential')
+      assert.ok(active, 'Request outside an active scenario')
       let raw = ''
-      for await (const chunk of req.setEncoding('utf8')) raw += chunk
-      const step = scenario.requests.length + 1
-      write(`${match[1]}-request-${step}.json`, raw + '\n')
+      for await (const chunk of req) raw += chunk
       const request = JSON.parse(raw)
-      scenario.requests.push(request)
-      assert.equal(request.stream, true, 'Expected a streaming model request')
-      assert.ok(Array.isArray(request.messages) && request.model, 'Missing model or messages')
-      let response
-      try {
-        response = scenario.respond(request, step)
-      } catch (error) {
-        scenario.error ??= error
-        response = 'The local e2e assertion failed.'
-      }
-      const sse = match[2] === 'messages' ? messagesSSE : openAISSE
-      const payload = sse(request.model, response)
-      write(`${match[1]}-response-${step}.sse`, payload)
-      res.writeHead(200, { 'content-type': 'text/event-stream' }).end(payload)
+      const step = ++active.requests
+      dump(`${active.name}-request-${step}.json`, request)
+      assert.equal(request.model, 'pstack-test')
+      assert.equal(request.stream, true)
+      phase = 'catalog'
+      catalog(request, skills)
+      const response = active.respond(request, step)
+      const tool = typeof response !== 'string'
+      const delta = tool ? { tool_calls: [{ index: 0, id: response.id, type: 'function', function: { name: response.name, arguments: JSON.stringify(response.args) } }] } : { content: response }
+      const frame = { id: 'pstack-e2e', object: 'chat.completion.chunk', created: 1, model: request.model }
+      const chunks = [
+        { ...frame, choices: [{ index: 0, delta: { role: 'assistant', ...delta }, finish_reason: null }] },
+        { ...frame, choices: [{ index: 0, delta: {}, finish_reason: tool ? 'tool_calls' : 'stop' }] },
+      ]
+      const sse = chunks.map(c => `data: ${JSON.stringify(c)}\n\n`).join('') + 'data: [DONE]\n\n'
+      write(`${active.name}-response-${step}.sse`, sse)
+      res.writeHead(200, { 'content-type': 'text/event-stream' }).end(sse)
     } catch (error) {
-      unexpected.push(error.message)
-      res.writeHead(400).end('Unexpected e2e model request')
+      errors.push(error)
+      res.writeHead(400, { 'content-type': 'application/json' }).end(JSON.stringify({ error: { message: error.message } }))
     }
   })
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
-  const url = `http://127.0.0.1:${server.address().port}`
-  return { server, url, scenarios, unexpected }
-}
-
-async function headless(model, name, profile, task, expectedRequests, respond) {
-  const scenario = { requests: [], respond }
-  model.scenarios.set(name, scenario)
-  const stdout = await cli(name, [profile, '--permission-mode', 'workspace-write', '--approval-policy', 'never', task], `${model.url}/${name}`)
-    .catch((error) => { throw scenario.error ?? error })
-  if (scenario.error) throw scenario.error
-  assert.equal(scenario.requests.length, expectedRequests, `Unexpected number of ${name} model requests`)
-  return stdout.trim()
-}
-
-async function install(profile, tarball, pkg) {
-  await cli(`install-${profile}`, ['plugin', '--profile', profile, 'add', tarball, '--offline', '--ignore-scripts'])
-  const profileDir = join(env.DSH_HOME, 'profiles', profile)
-  const profilePackage = json(join(profileDir, 'package.json'))
-  assert.ok(profilePackage.dsh?.profile?.bundles?.includes(pkg.name), `dsh did not select ${pkg.name} in ${profile}`)
-  dump(`profile-${profile}.package.json`, profilePackage)
-  const installed = realpathSync(join(profileDir, 'node_modules', pkg.name))
-  assert.ok(installed.startsWith(profileDir + '/'), `Installed package escaped the disposable profile: ${installed}`)
-  assert.equal(json(join(installed, 'package.json')).version, pkg.version)
-  const profilePatch = [
-    '- id: session-title-llm',
-    '  disabled: true',
-    '- id: agent-default-model',
-    '  config:',
-    '    provider: pstack-e2e',
-    '    model: pstack-test',
-    '- id: llm-pi-ai',
-    '  config:',
-    '    providers:',
-    '      pstack-e2e:',
-    '        apiKeyEnv: DEEPSEEK_API_KEY',
-    '        api: openai-completions',
-    "        baseURL: !!js process.env.DEEPSEEK_BASE_URL + '/v1'",
-    '        models:',
-    '          - id: pstack-test',
-    '            contextWindow: 1000000',
-    '            maxTokens: 4096',
-    '            reasoningEfforts: false',
-    '',
-  ].join('\n')
-  // Keep title generation from interleaving unrelated model calls with the tool journey.
-  const overlay = join(profileDir, 'cordis.patch.yml')
-  assert.equal(read(overlay).replace(/^#.*$/gm, '').trim(), '[]', 'Expected the new profile to have an empty local overlay')
-  writeFileSync(overlay, profilePatch)
-  write(`profile-${profile}.cordis.patch.yml`, read(overlay))
-  return join(installed, 'skills')
-}
-
-async function exerciseBugFix(model, installedSkills, names) {
-  phase = 'repro'
-  const calc = join(project, 'calc.js')
-  writeFileSync(calc, broken)
-  write('calc.before.js', broken)
-  const repro = ['-e', 'console.log(require("./calc.js").add(7, 2))']
-  assert.equal((await command('calc-before', process.execPath, repro)).trim(), '5')
-  pass('repro', 'calc-before.stdout.log')
-
-  let skillBase
-  const stdout = await headless(model, 'bug-fix', 'headless', prompt, 5, (request, step) => {
-    phase = 'catalog'
-    assertCatalog(request, names)
-    pass('catalog', 'Positive control and exact name checks on every model request')
-    if (step === 1) {
-      phase = 'skill'
-      assert.ok(requestText(request).includes(prompt), 'First request omitted the exact task')
-      skillBase = assertSkill(request, 'poteto-mode', installedSkills)
-      pass('skill', 'bug-fix-request-1.json')
-      return call('read_playbook', 'read', { file_path: resolve(skillBase, playbook) })
-    }
-    if (step === 2) {
-      phase = 'playbook'
-      const file = resolve(skillBase, playbook)
-      assertRead(request, 'read_playbook', file, read(file))
-      pass('playbook', 'bug-fix-request-2.json')
-      return call('read_principle', 'read', { file_path: resolve(skillBase, principle) })
-    }
-    if (step === 3) {
-      phase = 'principle'
-      const file = resolve(skillBase, principle)
-      assertRead(request, 'read_principle', file, read(file))
-      pass('principle', 'bug-fix-request-3.json')
-      return call('read_calc', 'read', { file_path: 'calc.js' })
-    }
-    if (step === 4) {
-      phase = 'calc-read'
-      assertRead(request, 'read_calc', calc, broken)
-      pass('calc-read', 'bug-fix-request-4.json')
-      return call('edit_calc', 'edit', { file_path: 'calc.js', old_string: 'a - b', new_string: 'a + b' })
-    }
-    phase = 'edit'
-    assert.equal(step, 5, 'Unexpected bug-fix model turn')
-    assert.match(toolResult(request, 'edit_calc'), /calc\.js has been updated successfully\./)
-    pass('edit', 'bug-fix-request-5.json')
-    phase = 'final'
-    return answer
-  })
-  assert.equal(stdout, answer)
-  pass('final', 'bug-fix.stdout.log')
-
-  phase = 'fixed'
-  write('calc.after.js', read(calc))
-  assert.equal(read(calc), fixed, 'dsh did not make the exact intended file edit')
-  assert.equal((await command('calc-after', process.execPath, repro)).trim(), '9')
-  pass('fixed', 'calc.after.js and calc-after.stdout.log')
-}
-
-async function exerciseFrontmatter(model, unpacked, pkg, names) {
-  const fixtures = [
-    ['pstack-e2e-plain', 'pstack-e2e-plain # name comment', 'Plain value # trailing comment', 'Plain value'],
-    ['pstack-e2e-single-quoted', "'pstack-e2e-single-quoted'", "'Single quoted: it''s literal # text'", "Single quoted: it's literal # text"],
-    ['pstack-e2e-double-quoted', String.raw`"pstack-e2e-\u0064ouble-quoted"`, String.raw`"Double quoted: \"inside\" and \u0062"`, 'Double quoted: "inside" and b'],
-    ['pstack-e2e-folded', '>-\n  pstack-e2e-folded', '>-\n  Folded first line\n  folded second line', 'Folded first line folded second line'],
-    ['pstack-e2e-literal', '|\n  pstack-e2e-literal', '|\n  Literal first line\n  literal second line', 'Literal first line literal second line'],
-  ]
-  for (const [name, rawName, rawDescription] of fixtures) {
-    const skill = join(unpacked, 'package', 'skills', name)
-    mkdirSync(skill)
-    writeFileSync(join(skill, 'SKILL.md'), `---\nname: ${rawName}\ndescription: ${rawDescription}\ndisable-model-invocation: false\n---\n\n${name} instructions.\n`)
+  return {
+    url: `http://127.0.0.1:${server.address().port}/v1`, errors, scenarios,
+    start(name, respond) { active = { name, respond, requests: 0 }; scenarios.push(active); return active },
+    end() { active = undefined },
+    async close() { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)) },
   }
-  const variantArchive = join(output, 'frontmatter-variants.tgz')
-  await command('pack-frontmatter', 'tar', ['-czf', variantArchive, '-C', unpacked, 'package'])
-  const profile = 'pstack-frontmatter'
-  await cli('init-frontmatter', ['--profile', profile, '--from-default-profile', 'headless', '--dump-config'])
-  await install(profile, variantArchive, pkg)
-  const final = 'Frontmatter catalog verified.'
-  assert.equal(await headless(model, 'frontmatter', profile, 'Inspect the test skill catalog.', 1, (request) => {
-    const entries = assertCatalog(request, names).split('\n')
-    for (const [name, , , expected] of fixtures) {
-      assert.ok(entries.includes(`- \`${name}\`: ${expected}`), `Wrong catalog description for ${name}\n${entries.join('\n')}`)
+}
+
+async function runtime(bin, home, skillsDir, model) {
+  const frames = [], pending = new Map()
+  let nextId = 0, buffer = '', stderr = '', stopped = false
+  const child = spawn(process.execPath, [bin, '--home', home], {
+    cwd: project, env: {
+      ...env, ALCOVE_PLUGIN_SKILL_DIRS: skillsDir,
+      ...(process.env.ALCOVE_RUNTIME_MODULES ? { ALCOVE_RUNTIME_MODULES: path.resolve(process.env.ALCOVE_RUNTIME_MODULES) } : {}),
+      ALCOVE_CUSTOM_BASE_URL: model.url, ALCOVE_CUSTOM_MODEL: 'pstack-test',
+      ALCOVE_CUSTOM_API: 'openai-completions', ALCOVE_CUSTOM_API_KEY: testKey,
+      ALCOVE_COMPACTION: '{"auto":false}', ALCOVE_NODE: process.execPath, PSTACK_JEV: 'off',
+    }, stdio: ['pipe', 'pipe', 'pipe'],
+  })
+  const rejectAll = error => { for (const job of pending.values()) job.reject(error); pending.clear() }
+  const exited = new Promise(resolve => {
+    child.on('error', error => { stopped = true; rejectAll(error); resolve({ error: error.message }) })
+    child.on('exit', (code, signal) => { stopped = true; rejectAll(new Error(`Index exited ${code ?? signal}: ${stderr}`)); resolve({ code, signal }) })
+  })
+  child.stderr.on('data', chunk => { stderr += chunk; appendFileSync(path.join(output, 'index.stderr.log'), chunk) })
+  child.stdout.on('data', chunk => {
+    appendFileSync(path.join(output, 'index.stdout.jsonl'), chunk)
+    buffer += chunk
+    let nl
+    while ((nl = buffer.indexOf('\n')) >= 0) {
+      const line = buffer.slice(0, nl); buffer = buffer.slice(nl + 1)
+      try {
+        const frame = JSON.parse(line)
+        frames.push(frame)
+        const job = pending.get(frame.id)
+        if (job) { pending.delete(frame.id); frame.error ? job.reject(new Error(frame.error.message)) : job.resolve(frame.result) }
+      } catch (error) { rejectAll(error); child.kill() }
     }
-    return final
-  }), final)
-  pass('frontmatter', 'frontmatter-request-1.json (dsh normalizes catalog description whitespace)')
+  })
+  child.stdin.on('error', rejectAll)
+  async function rpc(method, params = {}) {
+    if (stopped) throw new Error(`Index is not running: ${stderr}`)
+    const id = ++nextId
+    const frame = { jsonrpc: '2.0', id, method, params }
+    appendFileSync(path.join(output, 'index.stdin.jsonl'), JSON.stringify(frame) + '\n')
+    let timer
+    try {
+      return await new Promise((resolve, reject) => {
+        timer = setTimeout(() => reject(new Error(`${method} timed out: ${stderr}`)), 30_000)
+        pending.set(id, { resolve, reject })
+        child.stdin.write(JSON.stringify(frame) + '\n')
+      })
+    } finally { clearTimeout(timer); pending.delete(id) }
+  }
+  async function close(graceful = false) {
+    try { if (graceful) await rpc('shutdown') } finally {
+      if (!graceful && !stopped) child.kill()
+      const timer = setTimeout(() => child.kill('SIGKILL'), 5000)
+      try {
+        const status = await exited
+        dump('index-exit.json', status)
+        if (graceful) assert.deepEqual(status, { code: 0, signal: null })
+      } finally { clearTimeout(timer) }
+    }
+  }
+  try {
+    metadata.initialize = await rpc('initialize', { cwd: project, provider: 'custom', model: 'pstack-test' })
+  } catch (error) { await close(); throw error }
+  return { frames, rpc, close }
+}
+
+async function scenario(rt, model, name, prompt, expected, respond) {
+  const s = model.start(name, respond)
+  await rt.rpc('session/prompt', { sessionId: name, contentBlocks: [{ type: 'text', text: prompt }] })
+  await rt.rpc('session/wait', { sessionId: name })
+  if (model.errors.length) throw model.errors[0]
+  assert.equal(s.requests, expected, `Wrong request count: ${name}`)
+  const events = rt.frames.filter(f => f.method === 'session.event' && f.params.sessionId === name).map(f => f.params.event)
+  assert.ok(!events.some(e => e.type === 'session/error' || e.type === 'error' || e.data?.reason?.kind === 'error' || e.data?.message?.isError), `Failed runtime event: ${name}`)
+  const messages = events.filter(e => e.type === 'assistant/message').map(e => textOf(e.data.message.content))
+  assert.equal(messages.at(-1), `${name} verified.`)
+  model.end()
 }
 
 async function run(temp) {
-  project = join(temp, 'project')
+  phase = 'runtime'
+  assert.ok(process.env.PSTACK_E2E_INDEX_BIN, 'Set PSTACK_E2E_INDEX_BIN to the absolute path of Index bin.js (no fallback).')
+  assert.ok(path.isAbsolute(process.env.PSTACK_E2E_INDEX_BIN), 'PSTACK_E2E_INDEX_BIN must be an absolute path to Index bin.js')
+  let bin
+  try { bin = realpathSync(process.env.PSTACK_E2E_INDEX_BIN) } catch {
+    throw new Error(`Cannot read PSTACK_E2E_INDEX_BIN: ${process.env.PSTACK_E2E_INDEX_BIN}`)
+  }
+  metadata.index = bin
+  metadata.indexSHA256 = sha(bin)
+  metadata.runtimeModules = process.env.ALCOVE_RUNTIME_MODULES ?? '(Index dependencies)'
+  project = path.join(temp, 'project')
+  const home = path.join(temp, 'home')
   env = {
-    PATH: process.env.PATH,
-    HOME: join(temp, 'home'),
-    DSH_HOME: join(temp, 'dsh'),
-    DSH_AGENTS_HOME: join(temp, 'agents-home'),
-    TMPDIR: join(temp, 'tmp'),
-    XDG_CONFIG_HOME: join(temp, 'config'),
-    XDG_CACHE_HOME: join(temp, 'cache'),
-    XDG_DATA_HOME: join(temp, 'data'),
-    XDG_STATE_HOME: join(temp, 'state'),
-    CI: '1',
-    COPYFILE_DISABLE: '1',
-    npm_config_offline: 'true',
-    npm_config_update_notifier: 'false',
+    PATH: `${path.dirname(process.execPath)}${path.delimiter}${process.env.PATH}`, HOME: home,
+    TMPDIR: path.join(temp, 'tmp'), XDG_CONFIG_HOME: path.join(home, 'config'),
+    XDG_CACHE_HOME: path.join(home, 'cache'), XDG_DATA_HOME: path.join(home, 'data'),
+    XDG_STATE_HOME: path.join(home, 'state'), CI: '1', COPYFILE_DISABLE: '1',
+    npm_config_offline: 'true', npm_config_update_notifier: 'false',
   }
-  for (const dir of [env.HOME, env.DSH_HOME, env.TMPDIR, project]) mkdirSync(dir)
-  const controlDir = join(project, '.agents', 'skills', control)
+  for (const dir of [project, home, env.TMPDIR]) mkdirSync(dir)
+  const controlDir = path.join(project, '.agents/skills', control)
   mkdirSync(controlDir, { recursive: true })
-  writeFileSync(join(controlDir, 'SKILL.md'), `---\nname: ${control}\ndescription: Catalog positive control.\n---\n\nThis test skill is visible.\n`)
-
-  phase = 'cli'
-  const override = process.env.PSTACK_E2E_DSH
-  const configured = override
-    ? resolve(override)
-    : join((await command('npm-global-root', 'npm', ['root', '-g'])).trim(), '@deepseek-ai/dsh/lib/bin.js')
-  metadata['dsh CLI'] = tilde(configured)
-  metadata['dsh selection'] = override ? 'PSTACK_E2E_DSH override' : 'npm root -g default'
-  try {
-    dsh = realpathSync(configured)
-  } catch (error) {
-    throw new Error(`Cannot read dsh at ${configured}. Set PSTACK_E2E_DSH to the installed dsh lib/bin.js.`, { cause: error })
-  }
-  metadata['dsh CLI'] = tilde(dsh)
-  metadata['dsh version'] = (await cli('dsh-version', ['--version'])).trim()
-  assert.match(metadata['dsh version'], /^\d+\.\d+\.\d+/)
-  assert.match(await cli('dsh-help', ['--help']), /headless/)
-  assert.match(await cli('headless-help', ['--profile', 'headless', '--help']), /task/i)
-  pass('cli')
-
+  writeFileSync(path.join(controlDir, 'SKILL.md'), `---\nname: ${control}\ndescription: Catalog positive control.\n---\nControl skill.\n`)
   phase = 'build'
-  const upstream = json(join(root, 'upstream.json'))
-  metadata['Upstream commit'] = upstream.commit
-  metadata['Upstream checkout'] = (await command('upstream-commit', 'git', ['-C', '.upstream', 'rev-parse', 'HEAD'], { cwd: root })).trim()
-  assert.equal(metadata['Upstream checkout'], upstream.commit)
-  const packageDir = join(output, 'package')
-  await command('build', './build.sh', [packageDir], { cwd: root })
-  const tarballs = readdirSync(packageDir).filter((file) => file.endsWith('.tgz'))
-  assert.equal(tarballs.length, 1, 'Expected one freshly built .tgz')
-  const tarball = join(packageDir, tarballs[0])
-  metadata.Tarball = relative(root, tarball)
-  pass('build', 'build.stdout.log')
-
+  await command('build', './build.sh', [path.join(output, 'package')], root)
+  const tarballs = readdirSync(path.join(output, 'package')).filter(f => f.endsWith('.tgz'))
+  assert.equal(tarballs.length, 1)
+  const tarball = path.join(output, 'package', tarballs[0])
+  metadata.tarball = path.relative(root, tarball)
+  metadata.tarballSHA256 = sha(tarball)
+  pass('build', 'build.stdout.log; fresh tarball, pinned upstream and package reference checks')
   phase = 'archive'
   const listing = await command('archive', 'tar', ['-tzf', tarball])
-  const entries = new Set(listing.trimEnd().split('\n'))
-  const unpacked = join(temp, 'unpacked')
+  const unpacked = path.join(temp, 'unpacked')
   mkdirSync(unpacked)
   await command('unpack', 'tar', ['-xzf', tarball, '-C', unpacked])
-  const pkg = json(join(unpacked, 'package', 'package.json'))
-  metadata.Package = `${pkg.name}@${pkg.version}`
-  metadata['engines.dsh'] = pkg.engines?.dsh ?? '(missing)'
+  const packed = path.join(unpacked, 'package')
+  const pkg = json(path.join(packed, 'package.json'))
+  const expected = ['package.json', 'LICENSE', ...['skills', 'agents'].flatMap(dir => filesUnder(path.join(root, 'plugin', dir), dir))].sort()
+  assert.deepEqual(listing.trim().split('\n').map(e => e.replace(/^package\//, '')).sort(), expected)
+  for (const file of expected) assert.deepEqual(readFileSync(path.join(packed, file)), readFileSync(path.join(root, 'plugin', file)), `Packed bytes differ: ${file}`)
+  assert.deepEqual(readdirSync(path.join(packed, 'skills')).sort(), names)
+  for (const name of upstream.playbooks.include) assert.ok(expected.includes(`skills/poteto-mode/playbooks/${name}.md`))
+  for (const file of upstream.agents) assert.ok(expected.includes(`agents/${file}`))
+  pass('archive', `archive.stdout.log: ${names.length} skills, ${upstream.playbooks.include.length} playbooks, ${upstream.agents.length} agents, exact file bytes`)
+  phase = 'manifest'
   assert.equal(pkg.name, '@precinct/pstack')
-  assert.ok(pkg.engines?.dsh, 'Tarball has no engines.dsh range')
-  assert.equal(SKILLS.length, upstream.skills.include.length + upstream.local.skills.length)
-  assert.equal(upstream.playbooks.include.length, 19)
-  assert.equal(upstream.agents.length, 2)
-  const expected = [
-    'package.json', 'LICENSE', pkg.main, pkg.dsh.bundle.patch,
-    ...SKILLS.map((name) => `skills/${name}/SKILL.md`),
-    ...upstream.playbooks.include.map((name) => `skills/poteto-mode/playbooks/${name}.md`),
-    ...upstream.agents.map((name) => `agents/${name}`),
-    ...['skills', 'agents'].flatMap((dir) => filesUnder(join(root, 'plugin', dir), dir)),
-  ]
-  for (const file of new Set(expected)) assert.ok(entries.has(`package/${file.replace(/^\.\//, '')}`), `Missing from tarball: ${file}`)
-  const names = [...SKILLS].sort()
-  const packedNames = Array.from(entries).flatMap((entry) => /^package\/skills\/([^/]+)\/SKILL\.md$/.exec(entry)?.slice(1) ?? []).sort()
-  assert.deepEqual(packedNames, names, 'The packed skill inventory differs from the upstream allowlist')
-  pass('archive', 'archive.stdout.log')
+  assert.equal(pkg.alcove.host, '>=0.2.0')
+  assert.deepEqual(pkg.alcove.skillDirs, ['skills'])
+  assert.ok(pkg.files.includes('agents'))
+  for (const key of ['main', 'exports', 'dsh']) assert.ok(!Object.hasOwn(pkg, key), `Legacy manifest key: ${key}`)
+  assert.ok(!Object.hasOwn(pkg.engines ?? {}, 'dsh'))
+  for (const key of ['dependencies', 'optionalDependencies', 'peerDependencies']) assert.equal(Object.keys(pkg[key] ?? {}).length, 0)
+  for (const hook of ['preinstall', 'install', 'postinstall', 'prepare', 'prepublish', 'prepublishOnly', 'prepack', 'postpack']) assert.ok(!Object.hasOwn(pkg.scripts ?? {}, hook), `Lifecycle script: ${hook}`)
+  assert.ok(!expected.some(f => f.startsWith('lib/') || f === 'cordis.patch.yml'))
+  metadata.package = `${pkg.name}@${pkg.version}`
+  pass('manifest', 'package/package.json inside retained tarball; skills and agents only, no bundle/hooks/dependencies')
 
-  phase = 'install'
-  const installedSkills = await install('headless', tarball, pkg)
-  pass('install', 'install-headless.stdout.log and profile-headless.package.json')
-
-  phase = 'isolation'
-  const model = await fakeModel()
-  metadata['Fake model'] = model.url
-  metadata['Model protocol'] = 'OpenAI Chat Completions through the shipped llm-pi-ai provider'
-  metadata['Profile adjustment'] = 'Isolated headless profile uses the loopback provider; session-title-llm disabled'
-  metadata['Reproduce'] = `TMPDIR=/tmp PSTACK_E2E_DSH=${JSON.stringify(dsh.replace(os.homedir(), "$HOME"))} ./e2e/run.sh "out/e2e-$(date +%Y%m%d-%H%M%S)"`
+  const skillsDir = path.join(packed, pkg.alcove.skillDirs[0])
+  const skills = new Map(names.map(name => [name, skill(path.join(skillsDir, name, 'SKILL.md'))]))
+  const model = await modelServer(skills)
+  let rt
   try {
-    await exerciseBugFix(model, installedSkills, names)
-
-    phase = 'registrations'
-    const remaining = names.filter((name) => name !== 'poteto-mode')
-    const final = 'Slash registrations verified.'
-    const requests = []
-    // Bound each prompt's size when the shipped instruction bodies grow.
-    for (let offset = 0; offset < remaining.length; offset += 10) {
-      const batch = remaining.slice(offset, offset + 10)
-      const name = `registrations-${String.fromCharCode(97 + offset / 10)}`
-      const task = batch.map((skill) => `/${skill}`).join(' ') + ' Confirm the explicit skill invocations.'
-      assert.equal(await headless(model, name, 'headless', task, 1, (request) => {
-        assertCatalog(request, names)
-        for (const skill of batch) assertSkill(request, skill, installedSkills)
-        requests.push({ artifact: `${name}-request-1.json`, skills: batch })
-        return final
-      }), final)
+    phase = 'runtime'
+    rt = await runtime(bin, home, skillsDir, model)
+    pass('runtime', 'index.stdin.jsonl / index.stdout.jsonl: initialize; Index bin SHA-256 in metadata')
+    phase = 'invocations'
+    const invocations = []
+    for (let offset = 0; offset < names.length; offset += 8) {
+      const batch = names.slice(offset, offset + 8)
+      const name = `invocations-${offset / 8 + 1}`
+      await scenario(rt, model, name, batch.map(n => `/${n}`).join(' '), 1, request => {
+        phase = 'invocations'
+        for (const name of batch) invocation(request, name, skills.get(name))
+        return `${name} verified.`
+      })
+      invocations.push({ skills: batch, artifact: `${name}-request-1.json` })
     }
-    dump('registrations.json', [{ artifact: 'bug-fix-request-1.json', skills: ['poteto-mode'] }, ...requests])
-    pass('registrations', `registrations.json maps all ${SKILLS.length} names to request artifacts`)
+    dump('invocations.json', invocations)
+    pass('invocations', `invocations.json: all ${names.length} complete bodies and extracted resource bases`)
 
-    phase = 'frontmatter'
-    await exerciseFrontmatter(model, unpacked, pkg, names)
+    phase = 'repro'
+    writeFileSync(path.join(project, 'calc.js'), broken)
+    write('calc.before.js', broken)
+    const repro = ['-e', 'console.log(require("./calc.js").add(7, 2))']
+    assert.equal((await command('calc-before', process.execPath, repro)).trim(), '5')
+    pass('repro', 'calc.before.js; calc-before.stdout.log = 5')
+    const poteto = skills.get('poteto-mode'), noComments = skills.get('no-comments')
+    phase = 'playbook'
+    const template = /`(playbooks\/<title>\.md)`/.exec(poteto.body)?.[1]
+    assert.ok(template && poteto.body.includes('Bug fix'), 'Missing bug-fix playbook routing instructions')
+    const playbook = template.replace('<title>', 'bug-fix')
+    phase = 'principle'
+    const principle = /\*\*(principle-fix-root-causes)\*\*/.exec(noComments.body)?.[1]
+    assert.ok(principle, 'Missing root-cause principle reference')
+    const references = [
+      ['playbook', poteto, playbook],
+      ['principle', noComments, `../${principle}/SKILL.md`],
+      ['agent-poteto', poteto, '../../agents/poteto-agent.md'],
+      ['agent-comments', noComments, '../../agents/comment-sicko.md'],
+    ].map(([id, owner, relative]) => {
+      if (id.startsWith('agent-')) assert.ok(owner.body.includes(relative), `Skill no longer references ${relative}`)
+      const file = path.resolve(owner.base, relative)
+      assert.ok(file.startsWith(packed + path.sep))
+      return { id, file }
+    })
+    await scenario(rt, model, 'bug-fix', '/poteto-mode /no-comments Fix calc.js add(7, 2).', 7, (request, step) => {
+      if (step === 1) {
+        invocation(request, 'poteto-mode', poteto)
+        invocation(request, 'no-comments', noComments)
+      }
+      if (step > 1 && step <= 5) {
+        const previous = references[step - 2]
+        phase = previous.id.startsWith('agent-') ? 'agents' : previous.id
+        assertRead(request, previous.id, previous.file)
+        if (phase !== 'agents' || step === 5) pass(phase, `bug-fix-request-${step}.json${phase === 'agents' ? ' (both brief reads in requests 4 and 5)' : ''}`)
+      }
+      if (step <= 4) return call(references[step - 1].id, 'read', { file_path: references[step - 1].file })
+      if (step === 5) return call('calc-read', 'read', { file_path: 'calc.js' })
+      phase = 'edit'
+      if (step === 6) {
+        assertRead(request, 'calc-read', path.join(project, 'calc.js'))
+        return call('calc-edit', 'edit', { file_path: 'calc.js', old_string: 'a - b', new_string: 'a + b' })
+      }
+      assert.equal(result(request, 'calc-edit'), `Edited ${path.join(project, 'calc.js')}`)
+      pass('edit', 'bug-fix-request-6.json / bug-fix-request-7.json; real Index read and edit results')
+      return 'bug-fix verified.'
+    })
+    phase = 'fixed'
+    assert.equal(read(path.join(project, 'calc.js')), fixed)
+    write('calc.after.js', read(path.join(project, 'calc.js')))
+    assert.equal((await command('calc-after', process.execPath, repro)).trim(), '9')
+    pass('fixed', 'calc.after.js; calc-after.stdout.log = 9')
 
+    phase = 'strategy'
+    const strategy = skills.get('test-strategy')
+    assert.ok(strategy.body.includes('scripts/decide.mjs'))
+    const script = path.resolve(strategy.base, 'scripts/decide.mjs')
+    await scenario(rt, model, 'strategy', '/test-strategy Pick verification for this file edit.', 2, (request, step) => {
+      phase = 'strategy'
+      if (step === 1) {
+        invocation(request, 'test-strategy', strategy)
+        return call('strategy-script', 'read', { file_path: script })
+      }
+      assertRead(request, 'strategy-script', script)
+      return 'strategy verified.'
+    })
+    // Execute the extracted CLI directly under the same isolated environment.
+    // Index's macOS bash tool needs sandbox-exec, which cannot nest inside some
+    // CI/agent sandboxes; exercising that sandbox is not a pstack package contract.
+    const questions = JSON.parse(await command('strategy-questions', process.execPath, [script, 'questions']))
+    assert.ok(questions.questions.crosses_boundary && questions.questions.risk)
+    const facts = Object.fromEntries(Object.keys(questions.questions).map(k => [k, 0]))
+    Object.assign(facts, { crosses_boundary: 1, user_observable: 1, e2e_harness: 1 })
+    writeFileSync(path.join(project, 'facts.json'), JSON.stringify(facts) + '\n')
+    dump('strategy-facts.json', facts)
+    const decision = JSON.parse(await command('strategy-decide', process.execPath, [
+      script, 'decide', '--task', 'Fix add', '--repo', 'Offline E2E fixture',
+      '--facts', 'facts.json', '--profile', 'e2e-first',
+    ]))
+    assert.equal(decision.profile, 'e2e-first')
+    assert.equal(decision.judge, 'session model')
+    assert.deepEqual(decision.facts, facts)
+    assert.deepEqual(decision.strategies.map(s => s.id), ['static', 'e2e'])
+    dump('strategy.json', decision)
+    pass('strategy', 'strategy-request-2.json: Index read; strategy-questions/decide.stdout.log: extracted CLI exit 0; strategy.json')
     phase = 'isolation'
-    assert.deepEqual(model.unexpected, [], 'Unexpected calls reached the fake backend')
-    const count = Array.from(model.scenarios.values()).reduce((sum, scenario) => sum + scenario.requests.length, 0)
-    pass('isolation', `${count} streamed requests; http.jsonl contains route and credential-match evidence`)
+    assert.deepEqual(model.errors, [])
+    pass('catalog', `${[...skills.values()].filter(s => !s.hidden).length} model-invocable skills listed, ${[...skills.values()].filter(s => s.hidden).length} user-only skills absent, on each of ${model.scenarios.reduce((n, s) => n + s.requests, 0)} real model requests`)
+    pass('isolation', 'http.jsonl; allowlisted child env; exact request counts per scenario')
+    phase = 'final'
+    await rt.close(true)
+    pass('final', 'index.stdout.jsonl: final messages and shutdown; index-exit.json: exit 0')
   } finally {
-    model.server.closeAllConnections()
-    await new Promise((done) => model.server.close(done))
+    try { if (rt) await rt.close() } finally { await model.close() }
   }
 }
 
-function writeReport() {
-  const escapeCell = (value) => String(value).replaceAll('|', '\\|').replaceAll('\n', ' ')
-  const report = [
-    '# pstack dsh E2E',
-    '',
-    `**${failure ? 'FAIL' : 'PASS'}** · ${new Date().toISOString()}`,
-    '',
-    `Artifacts directory · \`${relative(root, output)}\``,
-    '',
-    ...Object.entries(metadata).map(([key, value]) => `- ${key} · \`${value}\``),
-    '',
-    ...(failure ? ['## Failure', '', '~~~text', failure.message, '~~~', ''] : []),
-    '## Assertions',
-    '',
-    '| Assertion | Status | Evidence |',
-    '| --- | --- | --- |',
-    ...Array.from(checks.values(), ({ label, status, detail }) => `| ${label} | ${status} | ${escapeCell(detail)} |`),
-    '',
-    'Lifecycle disposal is outside this one-shot CLI check. The process exits and its temporary home is removed. Same-process registry cleanup would require a live unload or reload observation.',
-    '',
-  ].join('\n')
-  write('report.md', report)
-  if (!failure) {
-    mkdirSync(join(root, 'e2e', 'report'), { recursive: true })
-    copyFileSync(join(output, 'report.md'), join(root, 'e2e', 'report', 'latest.md'))
-  }
-  console.log(`${failure ? 'FAIL' : 'PASS'} · ${join(output, 'report.md')}`)
+function report() {
+  const clean = value => JSON.stringify(value, null, 2).replaceAll(os.homedir(), '~')
+  const value = { status: failure ? 'FAIL' : 'PASS', date: new Date().toISOString(), metadata, checks, error: failure?.message }
+  write('report.json', clean(value) + '\n')
+  const md = [
+    '# pstack Index E2E', '', `**${value.status}** · ${value.date}`, '',
+    `Artifacts: \`${path.relative(root, output)}\``, '',
+    ...Object.entries(metadata).map(([k, v]) => `- ${k}: \`${typeof v === 'object' ? JSON.stringify(v) : v}\``), '',
+    '| Check | Status | Evidence |', '| --- | --- | --- |',
+    ...Object.entries(checks).map(([id, c]) => `| ${id} | ${c.status} | ${c.evidence.replaceAll('|', '\\|')} |`), '',
+    ...(failure ? ['Failure: ' + failure.message, ''] : []),
+    'Reproduce (use a new output directory):', '', '```sh',
+    'PSTACK_E2E_INDEX_BIN=/absolute/path/to/index/bin.js \\',
+    'ALCOVE_RUNTIME_MODULES=/absolute/path/to/runtime/node_modules \\',
+    '  ./e2e/run.sh out/index-e2e', '```', '',
+    'See FAILURE-MODES.md for the full mapping and removed dsh-only checks. This run verifies Index with a fake model; pi/codex and live model quality are outside this harness.', '',
+  ].join('\n').replaceAll(os.homedir(), '~')
+  write('report.md', md)
+  mkdirSync(path.join(root, 'e2e/report'), { recursive: true })
+  copyFileSync(path.join(output, 'report.md'), path.join(root, 'e2e/report/latest.md'))
+  copyFileSync(path.join(output, 'report.json'), path.join(root, 'e2e/report/latest.json'))
+  console.log(`${value.status} · ${path.join(output, 'report.md')}`)
 }
 
-if (process.argv.length !== 3 || process.argv[2].trim() === '') {
-  console.error('Usage: [PSTACK_E2E_DSH=/path/to/dsh/lib/bin.js] ./e2e/run.sh <new-output-dir>')
+if (process.argv.length !== 3 || !process.argv[2].trim()) {
+  console.error('Usage: PSTACK_E2E_INDEX_BIN=/absolute/path/to/index/bin.js ./e2e/run.sh <new-output-dir>')
   process.exitCode = 2
 } else {
-  output = resolve(process.argv[2])
+  output = path.resolve(process.argv[2])
+  let temp
   try {
-    mkdirSync(dirname(output), { recursive: true })
+    mkdirSync(path.dirname(output), { recursive: true })
     mkdirSync(output)
-  } catch (error) {
-    console.error(error.code === 'EEXIST' ? `Output path already exists: ${output}` : error.message)
-    process.exitCode = 2
-  }
+  } catch (error) { console.error(error.message); process.exitCode = 2 }
   if (!process.exitCode) {
-    const temp = realpathSync(mkdtempSync('/tmp/pstack-e2e-'))
     try {
+      temp = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'pstack-e2e-')))
       await run(temp)
+      assert.ok(Object.values(checks).every(c => c.status === 'PASS'), 'Not every check completed')
     } catch (error) {
-      failure = error
-      process.exitCode = 1
-      if (checks.has(phase)) checks.get(phase).status = 'FAIL'
+      failure = error; process.exitCode = 1
+      if (checks[phase]) checks[phase].status = 'FAIL'
       console.error(error.message)
     } finally {
-      rmSync(temp, { recursive: true, force: true })
-      writeReport()
+      if (temp) rmSync(temp, { recursive: true, force: true })
+      report()
     }
   }
 }

@@ -1,42 +1,43 @@
-# pstack dsh E2E
+# pstack Index E2E
 
-**PASS** · 2026-12-04T01:47:19.729Z
+**PASS** · 2026-12-04T11:37:44.887Z
 
-Artifacts directory · `out/check-20261203-174701/e2e`
+Artifacts: `out/check.OqRsYX/e2e`
 
-- Node · `v24.22.1`
-- dsh CLI · `~/node-v24.17.0-darwin-arm64/lib/node_modules/@deepseek-ai/dsh/lib/bin.js`
-- dsh selection · `PSTACK_E2E_DSH override`
-- dsh version · `0.2.2-rc.5`
-- Upstream commit · `dd030dda751effb4c09931ecf0179c138b1ffa58`
-- Upstream checkout · `dd030dda751effb4c09931ecf0179c138b1ffa58`
-- Tarball · `out/check-20261203-174701/e2e/package/precinct-pstack-0.1.0.tgz`
-- Package · `@precinct/pstack@0.1.0`
-- engines.dsh · `>=0.2.1-rc.5 <0.3.0`
-- Fake model · `http://127.0.0.1:62359`
-- Model protocol · `OpenAI Chat Completions through the shipped llm-pi-ai provider`
-- Profile adjustment · `Isolated headless profile uses the loopback provider; session-title-llm disabled`
-- Reproduce · `TMPDIR=/tmp PSTACK_E2E_DSH="$HOME/node-v24.17.0-darwin-arm64/lib/node_modules/@deepseek-ai/dsh/lib/bin.js" ./e2e/run.sh "out/e2e-$(date +%Y%m%d-%H%M%S)"`
+- node: `v24.22.1`
+- upstream: `dd030dda751effb4c09931ecf0179c138b1ffa58`
+- index: `/Volumes/OpenClawSSD/Projects/precinct/precinct-index-p3/bin.js`
+- indexSHA256: `27ca83607e0b04e0114b31fc8bce6c945c6b2d69bf80a7452415e1a4b29c3e4e`
+- runtimeModules: `/private/tmp/alcove-proxy-deps/node_modules`
+- tarball: `out/check.OqRsYX/e2e/package/precinct-pstack-0.1.0.tgz`
+- tarballSHA256: `f47994980d081b02db1203e1adbb583490af9e2decb7d9269ae01ae573c6e9c3`
+- package: `@precinct/pstack@0.1.0`
+- initialize: `{"serverInfo":{"name":"precinct-index","version":"0.1.0"}}`
 
-## Assertions
-
-| Assertion | Status | Evidence |
+| Check | Status | Evidence |
 | --- | --- | --- |
-| Installed dsh version and executable | PASS |  |
-| Fresh build and pinned upstream commit | PASS | build.stdout.log |
-| Tarball contains 52 skills, 19 playbooks, both agents and package files | PASS | archive.stdout.log |
-| Shipped headless profile accepted the tarball and engines.dsh | PASS | install-headless.stdout.log and profile-headless.package.json |
-| Original add(7, 2) returns 5 | PASS | calc-before.stdout.log |
-| Request 1 contains poteto-mode, its installed base, and its packaged instructions | PASS | bug-fix-request-1.json |
-| Real skill tool and filesystem control visible, all 52 pstack names absent from the model catalog | PASS | Positive control and exact name checks on every model request |
-| Request 2 contains the complete bug-fix playbook in the matching read result | PASS | bug-fix-request-2.json |
-| Request 3 contains the complete root-cause principle in the matching read result | PASS | bug-fix-request-3.json |
-| Request 4 contains the original calc.js in the matching read result | PASS | bug-fix-request-4.json |
-| Request 5 contains the successful dsh edit result | PASS | bug-fix-request-5.json |
-| Final answer printed and headless CLI exited 0 | PASS | bug-fix.stdout.log |
-| Edited calc.js returns 9 from the same add(7, 2) command | PASS | calc.after.js and calc-after.stdout.log |
-| All 52 packaged skills resolve through user slash invocation | PASS | registrations.json maps all 52 names to request artifacts |
-| Five frontmatter name and description forms appear decoded in the model catalog | PASS | frontmatter-request-1.json (dsh normalizes catalog description whitespace) |
-| Isolated home and project, fake credential, expected loopback model turns | PASS | 12 streamed requests; http.jsonl contains route and credential-match evidence |
+| runtime | PASS | index.stdin.jsonl / index.stdout.jsonl: initialize; Index bin SHA-256 in metadata |
+| build | PASS | build.stdout.log; fresh tarball, pinned upstream and package reference checks |
+| archive | PASS | archive.stdout.log: 52 skills, 19 playbooks, 2 agents, exact file bytes |
+| manifest | PASS | package/package.json inside retained tarball; skills and agents only, no bundle/hooks/dependencies |
+| catalog | PASS | 0 model-invocable skills listed, 52 user-only skills absent, on each of 16 real model requests |
+| invocations | PASS | invocations.json: all 52 complete bodies and extracted resource bases |
+| playbook | PASS | bug-fix-request-2.json |
+| principle | PASS | bug-fix-request-3.json |
+| agents | PASS | bug-fix-request-5.json (both brief reads in requests 4 and 5) |
+| repro | PASS | calc.before.js; calc-before.stdout.log = 5 |
+| edit | PASS | bug-fix-request-6.json / bug-fix-request-7.json; real Index read and edit results |
+| fixed | PASS | calc.after.js; calc-after.stdout.log = 9 |
+| strategy | PASS | strategy-request-2.json: Index read; strategy-questions/decide.stdout.log: extracted CLI exit 0; strategy.json |
+| isolation | PASS | http.jsonl; allowlisted child env; exact request counts per scenario |
+| final | PASS | index.stdout.jsonl: final messages and shutdown; index-exit.json: exit 0 |
 
-Lifecycle disposal is outside this one-shot CLI check. The process exits and its temporary home is removed. Same-process registry cleanup would require a live unload or reload observation.
+Reproduce (use a new output directory):
+
+```sh
+PSTACK_E2E_INDEX_BIN=/absolute/path/to/index/bin.js \
+ALCOVE_RUNTIME_MODULES=/absolute/path/to/runtime/node_modules \
+  ./e2e/run.sh out/index-e2e
+```
+
+See FAILURE-MODES.md for the full mapping and removed dsh-only checks. This run verifies Index with a fake model; pi/codex and live model quality are outside this harness.

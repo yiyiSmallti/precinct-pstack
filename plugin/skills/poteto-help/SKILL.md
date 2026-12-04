@@ -27,7 +27,7 @@ If the question is about proving a change works and the project has no `verify-*
 ## Get set up
 
 1. Enable `@precinct/pstack` in Alcove's plugin settings.
-2. Open a dsh session. Type `/name` to invoke a skill by name, such as `/poteto-help` or `/poteto-mode`.
+2. Open an Alcove session with Index, pi, or codex. Type `/name` to invoke a skill by name, such as `/poteto-help` or `/poteto-mode`.
 3. Start a real task with `/poteto-mode`, a goal, and a check that can pass or fail.
 
 The current session model runs every role unless the operator specifies another. Panels and parallel workers spend extra tokens. Save `/poteto-mode` for work that needs rigor.

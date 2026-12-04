@@ -1,6 +1,7 @@
 // Resolve every in-package reference against the packed tarball, not the source tree,
 // so a path dropped by `files` or broken by a patch fails the build.
 import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
 const tarball = process.argv[2]
@@ -16,6 +17,32 @@ const PATH = /`((?:\.\.?\/)*[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*\.(?:md|sh|mjs|
 const BOLD = /\*\*([a-z0-9]+(?:-[a-z0-9]+)*)\*\*/g
 
 const errors = []
+const pkg = JSON.parse(read('package.json'))
+const upstream = JSON.parse(readFileSync(new URL('../upstream.json', import.meta.url), 'utf8'))
+const expectedSkills = [...upstream.skills.include, ...upstream.local.skills].sort()
+if (pkg.name !== '@precinct/pstack' || pkg.alcove?.host !== '>=0.2.0' || pkg.alcove?.protocol !== 1) errors.push('Invalid pstack package or Alcove host contract')
+if (JSON.stringify(pkg.alcove?.skillDirs) !== '["skills"]') errors.push('alcove.skillDirs must be ["skills"]')
+if (JSON.stringify(pkg.files) !== '["skills","agents","LICENSE"]') errors.push('files must retain skills, agents and LICENSE only')
+for (const key of ['main', 'exports', 'dsh']) if (Object.hasOwn(pkg, key)) errors.push(`Legacy bundle field: ${key}`)
+if (Object.hasOwn(pkg.engines ?? {}, 'dsh')) errors.push('Legacy engines.dsh field')
+for (const key of ['dependencies', 'optionalDependencies', 'peerDependencies']) {
+  if (Object.keys(pkg[key] ?? {}).length) errors.push(`Content-only package must not declare ${key}`)
+}
+for (const hook of ['preinstall', 'install', 'postinstall', 'prepare', 'prepublish', 'prepublishOnly', 'prepack', 'postpack']) {
+  if (Object.hasOwn(pkg.scripts ?? {}, hook)) errors.push(`Forbidden lifecycle script: ${hook}`)
+}
+for (const entry of entries) {
+  if (!/^(skills\/|agents\/|package\.json$|LICENSE$)/.test(entry)) errors.push(`Unexpected tarball entry: ${entry}`)
+}
+if (JSON.stringify([...skills].sort()) !== JSON.stringify(expectedSkills)) errors.push('Tarball skill inventory differs from upstream and local allowlists')
+for (const file of ['LICENSE', ...upstream.agents.map(name => `agents/${name}`), ...upstream.playbooks.include.map(name => `skills/poteto-mode/playbooks/${name}.md`)]) {
+  if (!entries.has(file)) errors.push(`Missing required tarball file: ${file}`)
+}
+for (const name of skills) {
+  const text = read(`skills/${name}/SKILL.md`)
+  const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text)?.[1]
+  if (!frontmatter || !/^description:\s*\S/m.test(frontmatter)) errors.push(`Missing skill description: ${name}`)
+}
 let checked = 0
 for (const entry of entries) {
   if (!/^(skills|agents)\/.*\.md$/.test(entry)) continue
@@ -48,7 +75,7 @@ for (const entry of entries) {
   })
 }
 if (errors.length) {
-  console.error(`Package reference check failed:\n${errors.join('\n')}`)
+  console.error(`Package contract/reference check failed:\n${errors.join('\n')}`)
   process.exit(1)
 }
-console.log(`Package reference check passed: ${checked} references across ${skills.size} skills resolve in ${path.basename(tarball)}.`)
+console.log(`Package contract/reference check passed: content-only Alcove >=0.2.0 package; ${checked} references across ${skills.size} skills resolve in ${path.basename(tarball)}.`)
