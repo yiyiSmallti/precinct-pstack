@@ -6,7 +6,7 @@
 
 在已加载插件的 dsh 会话里输入 `/poteto-mode`，或直接输入 `/name` 调用某个技能。全部 52 个技能仅供用户显式调用，不进入模型可自行选择的技能目录。技能引用的 playbook、原则和 agent brief 随包安装，通过绝对资源目录定位。
 
-保留上游 51 个技能、19 个 playbook 和两个 agent brief，另加 Precinct 自己的 `test-strategy`（见下节）；排除 Cursor 专用安装、自动化、历史读取、视频、形式验证以及自动合并流程。具体清单见 [设计文档第 4 节](docs/design.md#4-技能清单) 和可执行的 [upstream.json](upstream.json)。工作只在已确认计划内连续推进，PR 停在待评审；合并、发布、部署、强推、删数据和向他人发送消息前必须停下。子代理技能需要运行时提供子代理，默认使用会话模型；同模型面板使用不同审查立场，并明确说明没有跨厂商复查。
+保留上游 51 个技能、19 个 playbook 和两个 agent brief，另加 Precinct 自己的 `test-strategy`（见下节）。同步范围以 [upstream.json](upstream.json) 为准，命名、自动化和跨运行时的取舍见 [设计说明](docs/design.md)。
 
 本版只接 dsh，要求 `>=0.2.1-rc.5 <0.3.0`，Alcove 宿主范围为 `>=0.1.0 <0.2.0`。宿主 profile 需已挂载技能注册表、文件系统技能提供者和 `tool-skill`。本包不增加 Index、pi、codex 的技能目录通道。
 
