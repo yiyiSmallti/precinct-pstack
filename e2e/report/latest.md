@@ -1,8 +1,8 @@
 # pstack dsh E2E
 
-**PASS** · 2026-12-04T01:22:45.063Z
+**PASS** · 2026-12-04T01:47:19.729Z
 
-Artifacts directory · `out/check-20261203-172225/e2e`
+Artifacts directory · `out/check-20261203-174701/e2e`
 
 - Node · `v24.22.1`
 - dsh CLI · `~/node-v24.17.0-darwin-arm64/lib/node_modules/@deepseek-ai/dsh/lib/bin.js`
@@ -10,10 +10,10 @@ Artifacts directory · `out/check-20261203-172225/e2e`
 - dsh version · `0.2.2-rc.5`
 - Upstream commit · `dd030dda751effb4c09931ecf0179c138b1ffa58`
 - Upstream checkout · `dd030dda751effb4c09931ecf0179c138b1ffa58`
-- Tarball · `out/check-20261203-172225/e2e/package/precinct-pstack-0.1.0.tgz`
+- Tarball · `out/check-20261203-174701/e2e/package/precinct-pstack-0.1.0.tgz`
 - Package · `@precinct/pstack@0.1.0`
 - engines.dsh · `>=0.2.1-rc.5 <0.3.0`
-- Fake model · `http://127.0.0.1:51811`
+- Fake model · `http://127.0.0.1:62359`
 - Model protocol · `OpenAI Chat Completions through the shipped llm-pi-ai provider`
 - Profile adjustment · `Isolated headless profile uses the loopback provider; session-title-llm disabled`
 - Reproduce · `TMPDIR=/tmp PSTACK_E2E_DSH="$HOME/node-v24.17.0-darwin-arm64/lib/node_modules/@deepseek-ai/dsh/lib/bin.js" ./e2e/run.sh "out/e2e-$(date +%Y%m%d-%H%M%S)"`
