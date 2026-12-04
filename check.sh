@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Tiered check (docs/design.md 第 7 节方案 D): static checks every time; the real-dsh e2e only
-# when the code that talks to dsh, the dsh version, or the e2e itself changed, or before a release.
+# Run static checks on every invocation. Run the dsh E2E when its inputs change
+# or before a release.
 #   ./check.sh [--release] [--base <git-ref>]
 set -euo pipefail
 root="$(cd "$(dirname "$0")" && pwd)"
