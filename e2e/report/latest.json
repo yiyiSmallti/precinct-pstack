@@ -1,0 +1,82 @@
+{
+  "status": "PASS",
+  "date": "2026-12-04T11:37:44.887Z",
+  "metadata": {
+    "node": "v24.22.1",
+    "upstream": "dd030dda751effb4c09931ecf0179c138b1ffa58",
+    "index": "/Volumes/OpenClawSSD/Projects/precinct/precinct-index-p3/bin.js",
+    "indexSHA256": "27ca83607e0b04e0114b31fc8bce6c945c6b2d69bf80a7452415e1a4b29c3e4e",
+    "runtimeModules": "/private/tmp/alcove-proxy-deps/node_modules",
+    "tarball": "out/check.OqRsYX/e2e/package/precinct-pstack-0.1.0.tgz",
+    "tarballSHA256": "f47994980d081b02db1203e1adbb583490af9e2decb7d9269ae01ae573c6e9c3",
+    "package": "@precinct/pstack@0.1.0",
+    "initialize": {
+      "serverInfo": {
+        "name": "precinct-index",
+        "version": "0.1.0"
+      }
+    }
+  },
+  "checks": {
+    "runtime": {
+      "status": "PASS",
+      "evidence": "index.stdin.jsonl / index.stdout.jsonl: initialize; Index bin SHA-256 in metadata"
+    },
+    "build": {
+      "status": "PASS",
+      "evidence": "build.stdout.log; fresh tarball, pinned upstream and package reference checks"
+    },
+    "archive": {
+      "status": "PASS",
+      "evidence": "archive.stdout.log: 52 skills, 19 playbooks, 2 agents, exact file bytes"
+    },
+    "manifest": {
+      "status": "PASS",
+      "evidence": "package/package.json inside retained tarball; skills and agents only, no bundle/hooks/dependencies"
+    },
+    "catalog": {
+      "status": "PASS",
+      "evidence": "0 model-invocable skills listed, 52 user-only skills absent, on each of 16 real model requests"
+    },
+    "invocations": {
+      "status": "PASS",
+      "evidence": "invocations.json: all 52 complete bodies and extracted resource bases"
+    },
+    "playbook": {
+      "status": "PASS",
+      "evidence": "bug-fix-request-2.json"
+    },
+    "principle": {
+      "status": "PASS",
+      "evidence": "bug-fix-request-3.json"
+    },
+    "agents": {
+      "status": "PASS",
+      "evidence": "bug-fix-request-5.json (both brief reads in requests 4 and 5)"
+    },
+    "repro": {
+      "status": "PASS",
+      "evidence": "calc.before.js; calc-before.stdout.log = 5"
+    },
+    "edit": {
+      "status": "PASS",
+      "evidence": "bug-fix-request-6.json / bug-fix-request-7.json; real Index read and edit results"
+    },
+    "fixed": {
+      "status": "PASS",
+      "evidence": "calc.after.js; calc-after.stdout.log = 9"
+    },
+    "strategy": {
+      "status": "PASS",
+      "evidence": "strategy-request-2.json: Index read; strategy-questions/decide.stdout.log: extracted CLI exit 0; strategy.json"
+    },
+    "isolation": {
+      "status": "PASS",
+      "evidence": "http.jsonl; allowlisted child env; exact request counts per scenario"
+    },
+    "final": {
+      "status": "PASS",
+      "evidence": "index.stdout.jsonl: final messages and shutdown; index-exit.json: exit 0"
+    }
+  }
+}

@@ -1,20 +1,43 @@
-# pstack dsh end-to-end failure coverage
+# pstack Index end-to-end failure coverage
 
-Run `e2e/run.sh <new-output-dir>` with Node and pnpm on PATH. If npm's global
-root belongs to a different Node installation, set `PSTACK_E2E_DSH` to
-dsh's actual `lib/bin.js`. Each run builds a fresh tarball and records evidence
-in the specified directory. The real CLI runs against a scripted local model
-using disposable home and project directories.
+Run with Node >=20, npm, Git, Bash and tar, a local upstream checkout pinned by
+`upstream.json` at `.upstream`, and an installed Index runtime:
 
-| Failure mode | Assertion and evidence |
+```sh
+PSTACK_E2E_INDEX_BIN=/absolute/path/to/index/bin.js \
+ALCOVE_RUNTIME_MODULES=/absolute/path/to/runtime/node_modules \
+  ./e2e/run.sh out/index-e2e
+```
+
+`PSTACK_E2E_INDEX_BIN` is required; there is no sibling-checkout or global dsh
+fallback. `ALCOVE_RUNTIME_MODULES` is optional when Index's own dependencies are
+installed. The output directory must be new. Everything runs offline with a
+loopback OpenAI-compatible model, disposable HOME and workspace, and fake keys.
+The unchanged tarball built by `build.sh` is extracted and its declared skill
+folders are passed to Index through `ALCOVE_PLUGIN_SKILL_DIRS`.
+
+| Failure mode | Assertion in driver.mjs / evidence |
 | --- | --- |
-| The tarball omits a skill, playbook, agent, or supporting file | Inspect the actual build tarball against the upstream allowlist and the staged skill tree. Require all 51 skill entry points, 19 playbooks, both agent documents, and the package entry point. The two required references must also be readable by dsh after installation. Keep the tarball and archive listing. |
-| The prerelease host is rejected by `engines.dsh` or the bundle is never selected | Run the real `dsh plugin --profile <profile> add <tgz>` without a version exemption, then boot that same headless profile. Record the CLI version, package version, declared range, install status, and first model request. |
-| The bundle loads but silently skips registration, or registers skills as unavailable to users | Invoke the shipped skill names through dsh's slash entry point. Require one matching `skill_content` block with the corresponding installed instructions and base directory for each name. A missing overlay or an unresolved slash command fails even when dsh returns a polite final answer. |
-| The skill has the wrong base, the references are missing, or they resolve against the project | Extract the advertised base from the first request and verify it points to the installed package in the temporary profile. Resolve `playbooks/bug-fix.md` and `../principle-fix-root-causes/SKILL.md` against that base. For each real `read` call, require the matching tool result and the actual packaged text in the next model request. |
-| YAML name and description forms are misparsed, truncated, or cause a skill to be skipped | Install a separate tarball containing the same bundle plus temporary skill documents that exercise plain, single-quoted, double-quoted, folded `>-`, and literal `\|` values for both fields. Require their decoded names and descriptions in the real model skill catalog, where dsh normalizes description whitespace. The first run exercises the shipped tarball unchanged. |
-| User-only skills leak into the model catalog | Inspect every `available_skills` block from the shipped profile for all 51 names. A visible workspace skill is the positive control for catalog discovery. Slash invocation must still inject the requested pstack skill. |
-| The fake model claims success even though dsh did not fix the project | Execute `add(7, 2)` before the CLI turn and record `5`. Ask dsh's real file tool to replace subtraction with addition, require its tool result on the next request, then execute the same call and record `9`. Require the final answer on stdout and exit status 0. |
-| Auxiliary title generation interleaves a model request without the task catalog or tool result | Disable `session-title-llm` only in the disposable profile. Use the shipped `llm-pi-ai` provider with an explicit loopback OpenAI Chat Completions route. Require exactly five task requests and retain the profile patch. Unexpected routes or extra requests fail the run. |
-| A real endpoint, account, or user configuration affects the run | Start an ephemeral loopback endpoint, give the child an allowlisted environment with disposable HOME and DSH_HOME, and check that every model turn reaches the fake backend using the designated test credential. Retain request bodies and CLI streams. |
-| A disposed bundle leaves stale registrations in a running host | The one-shot headless CLI provides no model request after same-process bundle disposal. Its exit status and the driver cleaning up its disposable home are observable. A live unload or reload probe would be needed to verify that registrations disappear from a still-running host. |
+| Missing or wrong runtime selection | `runtime`: require explicit Index bin, record SHA-256 and `initialize` result; errors name the missing prerequisite. |
+| Tarball loses skills, playbooks, agents or supporting files | `archive`: compare exact file inventory and bytes with staged skills/agents; require the upstream allowlist (52 skills, 19 playbooks, two agents), manifest and LICENSE. Keep archive listing and tarball with SHA-256. `build` also runs sync and reference checks. |
+| Legacy bundle, incompatible host, dependencies or install hooks survive | `manifest`: require host `>=0.2.0`, `skillDirs: ["skills"]`, packaged agents, no dsh/main/exports/engines.dsh, lib/cordis entries, runtime dependencies or lifecycle hooks; also enforced by `scripts/check-package.mjs`. |
+| A skill is hidden, duplicated, has a truncated description or wrong path; or a user-only skill leaks to the model | `catalog`: every model-invocable shipped skill's name, complete decoded description and extracted SKILL.md path occurs exactly once in the real model system prompt on every request; skills marked `disable-model-invocation` do not appear. A workspace skill is a positive control. |
+| Explicit skill invocation loses its body or resource base | `invocations`: invoke every shipped `/name` in bounded batches and compare the complete skill body and extracted base in the model request. `invocations.json` maps each skill to evidence. |
+| Relative playbook, principle or agent paths resolve against the workspace or are absent | `playbook`, `principle`, `agents`: resolve paths actually referenced by poteto-mode and no-comments against their advertised bases; Index's read tool must return the complete packaged text in the matching tool result on the next model request. Both agent briefs are checked. |
+| A fake model claims success without a real file change | `repro`, `edit`, `fixed`: run add(7, 2) and require 5; Index reads and edits calc.js, returning the matching tool results; require exact changed file bytes and rerun the same command for 9. Keep before/after files and output. |
+| test-strategy's packaged script is missing or cannot run | `strategy`: Index reads the complete extracted script; the driver executes its questions and decide commands in the same isolated workspace/environment with offline facts and e2e-first. Require exit 0, exact facts and expected static/e2e strategies. Keep CLI streams and strategy.json. No Jev/network required. Index bash is not used: macOS sandbox-exec cannot nest inside some CI/agent sandboxes. |
+| Wrong model endpoint, real credentials or user config leak into the run | `isolation`: allowlisted child environment, disposable HOME/XDG dirs, no inherited provider keys or host/MCP config, exact loopback route and fake-key match, exact per-scenario request counts. HTTP metadata, request bodies and RPC trace are retained. |
+| Tool failure or runtime termination is mistaken for success | `final`: require each scenario's assistant message, reject session errors and failed tool events, require shutdown acknowledgement and exit 0; RPC and process waits have timeouts and cleanup. |
+
+Removed dsh-only checks: profile installation/bundle selection and engines.dsh
+compatibility, Cordis registration/disposal, duplicate-registration guard,
+headless title-generation overlay, and synthetic frontmatter variants for the
+now-deleted bundle parser. Actual shipped frontmatter descriptions and bodies
+are checked through Index. The old assertion that user-only pstack skills stay
+out of the model catalog is kept, now against Index. No test imports Index's
+implementation or mutates a different repository.
+
+Every run writes report.md/report.json and traces to the requested directory;
+the latest attempt is also recorded under e2e/report/. This is deterministic
+package/protocol acceptance on Index, not a live-model quality evaluation or
+pi/codex runtime acceptance.
