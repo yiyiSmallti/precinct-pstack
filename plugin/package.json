@@ -32,6 +32,9 @@
     "capabilities": [],
     "profiles": [
       "personal"
+    ],
+    "skillDirs": [
+      "skills"
     ]
   }
 }

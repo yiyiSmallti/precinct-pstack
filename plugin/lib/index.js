@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync, readdirSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -52,6 +52,11 @@ function parseSkill(text, filename) {
 
 export function apply(ctx) {
   const root = fileURLToPath(new URL('../skills/', import.meta.url))
+  // Inside Alcove the host already mounts this folder for every runtime (alcove.skillDirs →
+  // ALCOVE_PLUGIN_SKILL_DIRS, dsh included); registering it here too would list each skill twice.
+  const mounted = (process.env.ALCOVE_PLUGIN_SKILL_DIRS || '').split(path.delimiter).filter(Boolean)
+  const real = dir => { try { return realpathSync(dir) } catch { return path.resolve(dir) } }
+  if (mounted.some(dir => real(dir) === real(root))) return
   const registrations = readdirSync(root, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name).sort().map(directory => {
     const filename = path.join(root, directory, 'SKILL.md')
     const skill = parseSkill(readFileSync(filename, 'utf8'), filename)
