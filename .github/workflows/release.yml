@@ -58,11 +58,13 @@ jobs:
           PSTACK_E2E_INDEX_BIN: ${{ github.workspace }}/.deps/precinct-index/bin.js
           ALCOVE_RUNTIME_MODULES: ${{ runner.temp }}/modules/node_modules
         run: ./check.sh --release
+      # Only this run's output: e2e/report/ holds the committed reports of an
+      # earlier run, which would pass for evidence when setup fails.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: e2e-report
-          path: e2e/report/
+          path: out/check.*/e2e/
           if-no-files-found: ignore
       - name: Pack and checksum
         shell: bash
