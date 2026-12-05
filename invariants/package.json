@@ -4,6 +4,6 @@
   "type": "module",
   "description": "不变量测试（不进 CI）：cd invariants && npm test",
   "scripts": {
-    "test": "node --test --test-timeout=600000 'test/*.invariant.test.mjs'"
+    "test": "node --test --test-timeout=600000 test/decide.invariant.test.mjs test/package.invariant.test.mjs test/sync.invariant.test.mjs"
   }
 }
