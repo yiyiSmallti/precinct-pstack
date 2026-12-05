@@ -1,16 +1,43 @@
 // Resolve every in-package reference against the packed tarball, not the source tree,
 // so a path dropped by `files` or broken by a patch fails the build.
-import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
+import { gunzipSync } from 'node:zlib'
 
 const tarball = process.argv[2]
 if (!tarball) throw new Error('usage: node scripts/check-package.mjs <tarball>')
 
-const entries = new Set(execFileSync('tar', ['-tzf', tarball], { encoding: 'utf8' })
-  .split('\n').filter(Boolean).map(entry => entry.replace(/^package\//, '')))
+// Read the whole tarball once instead of spawning tar for every file.
+const files = new Map()
+const names = []
+{
+  const tar = gunzipSync(readFileSync(tarball))
+  const field = (block, start, length) => block.toString('utf8', start, start + length).replace(/\0[\s\S]*$/, '')
+  let longName
+  for (let at = 0; at + 512 <= tar.length;) {
+    const header = tar.subarray(at, at + 512)
+    if (header.every(byte => byte === 0)) break
+    const size = parseInt(field(header, 124, 12).trim() || '0', 8)
+    const type = String.fromCharCode(header[156] || 48)
+    const body = tar.subarray(at + 512, at + 512 + size)
+    at += 512 + Math.ceil(size / 512) * 512
+    if (type === 'g') continue
+    if (type === 'x') { longName = /(?:^|\n)\d+ path=([^\n]*)\n/.exec(body.toString('utf8'))?.[1]; continue }
+    if (type === 'L') { longName = body.toString('utf8').replace(/\0[\s\S]*$/, ''); continue }
+    const prefix = field(header, 345, 155)
+    const name = longName ?? (prefix ? `${prefix}/${field(header, 0, 100)}` : field(header, 0, 100))
+    longName = undefined
+    names.push(name)
+    if (type === '0' || type === '7') files.set(name, body)
+  }
+}
+const entries = new Set(names.map(entry => entry.replace(/^package\//, '')))
 const skills = new Set([...entries].map(entry => entry.match(/^skills\/([^/]+)\/SKILL\.md$/)?.[1]).filter(Boolean))
-const read = entry => execFileSync('tar', ['-xOzf', tarball, `package/${entry}`], { encoding: 'utf8', maxBuffer: 1 << 26 })
+const read = entry => {
+  const body = files.get(`package/${entry}`)
+  if (!body) throw new Error(`tar: package/${entry}: Not found in archive`)
+  return body.toString('utf8')
+}
 
 // A path reference names a packaged file type and starts like a relative path the skill means to open.
 const PATH = /`((?:\.\.?\/)*[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*\.(?:md|sh|mjs|js|ts|json|ya?ml|tsv))`|\]\(([^\s)#]+)(?:#[^)]*)?\)/g
