@@ -279,7 +279,7 @@ async function run(temp) {
   pass('archive', `archive.stdout.log: ${names.length} skills, ${upstream.playbooks.include.length} playbooks, ${upstream.agents.length} agents, exact file bytes`)
   phase = 'manifest'
   assert.equal(pkg.name, '@precinct/pstack')
-  assert.equal(pkg.alcove.host, '>=0.2.0')
+  assert.equal(pkg.alcove.host, '>=0.1.7')
   assert.deepEqual(pkg.alcove.skillDirs, ['skills'])
   assert.ok(pkg.files.includes('agents'))
   for (const key of ['main', 'exports', 'dsh']) assert.ok(!Object.hasOwn(pkg, key), `Legacy manifest key: ${key}`)

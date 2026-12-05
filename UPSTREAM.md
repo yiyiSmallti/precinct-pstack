@@ -21,4 +21,4 @@
 
 根目录与包内的 `LICENSE` 都保留上游文本，并在其后追加 `Copyright (c) 2026 Precinct series contributors (modifications)`。
 
-ADR 0009 第 3 期起，包只通过 `alcove.skillDirs` 交付技能，Alcove >=0.2.0 将解包目录传入运行时的 `ALCOVE_PLUGIN_SKILL_DIRS`。不再包含 `apply()`、Cordis patch 或注册器。Index 的实际目录、显式调用及资源读取由 `e2e/run.sh` 对构建后的 tarball 验证。
+ADR 0009 第 3 期起，包只通过 `alcove.skillDirs` 交付技能，Alcove >=0.1.7 将解包目录传入运行时的 `ALCOVE_PLUGIN_SKILL_DIRS`。不再包含 `apply()`、Cordis patch 或注册器。Index 的实际目录、显式调用及资源读取由 `e2e/run.sh` 对构建后的 tarball 验证。
