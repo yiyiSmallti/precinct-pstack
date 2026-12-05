@@ -20,7 +20,7 @@ const errors = []
 const pkg = JSON.parse(read('package.json'))
 const upstream = JSON.parse(readFileSync(new URL('../upstream.json', import.meta.url), 'utf8'))
 const expectedSkills = [...upstream.skills.include, ...upstream.local.skills].sort()
-if (pkg.name !== '@precinct/pstack' || pkg.alcove?.host !== '>=0.2.0' || pkg.alcove?.protocol !== 1) errors.push('Invalid pstack package or Alcove host contract')
+if (pkg.name !== '@precinct/pstack' || pkg.alcove?.host !== '>=0.1.7' || pkg.alcove?.protocol !== 1) errors.push('Invalid pstack package or Alcove host contract')
 if (JSON.stringify(pkg.alcove?.skillDirs) !== '["skills"]') errors.push('alcove.skillDirs must be ["skills"]')
 if (JSON.stringify(pkg.files) !== '["skills","agents","LICENSE"]') errors.push('files must retain skills, agents and LICENSE only')
 for (const key of ['main', 'exports', 'dsh']) if (Object.hasOwn(pkg, key)) errors.push(`Legacy bundle field: ${key}`)
@@ -78,4 +78,4 @@ if (errors.length) {
   console.error(`Package contract/reference check failed:\n${errors.join('\n')}`)
   process.exit(1)
 }
-console.log(`Package contract/reference check passed: content-only Alcove >=0.2.0 package; ${checked} references across ${skills.size} skills resolve in ${path.basename(tarball)}.`)
+console.log(`Package contract/reference check passed: content-only Alcove >=0.1.7 package; ${checked} references across ${skills.size} skills resolve in ${path.basename(tarball)}.`)
