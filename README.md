@@ -8,7 +8,7 @@
 
 保留上游 51 个技能、19 个 playbook 和两个 agent brief，另加 Precinct 自己的 `test-strategy`（见下节）。同步范围以 [upstream.json](upstream.json) 为准，命名、自动化和跨运行时的取舍见 [设计说明](docs/design.md)。
 
-插件在 `alcove.skillDirs: ["skills"]` 声明技能目录。Alcove 通过 `ALCOVE_PLUGIN_SKILL_DIRS` 把解包后的目录传给运行时，由运行时发现和调用技能。宿主要求 `>=0.2.0`；包不再声明 `dsh`、`engines.dsh`、`main` 或 `exports`。`agents/*.md` 保留在 `files` 中，供技能通过 `../../agents/...` 读取。本仓库端到端验收覆盖 Index；pi、codex 使用同一宿主目录契约，但未在此测试中验收。
+插件在 `alcove.skillDirs: ["skills"]` 声明技能目录。Alcove 通过 `ALCOVE_PLUGIN_SKILL_DIRS` 把解包后的目录传给运行时，由运行时发现和调用技能。宿主要求 `>=0.1.7`；包不再声明 `dsh`、`engines.dsh`、`main` 或 `exports`。`agents/*.md` 保留在 `files` 中，供技能通过 `../../agents/...` 读取。本仓库端到端验收覆盖 Index；pi、codex 使用同一宿主目录契约，但未在此测试中验收。
 
 ## 测试策略：`test-strategy`
 
