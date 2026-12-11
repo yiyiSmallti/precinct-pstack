@@ -1,6 +1,6 @@
 # Precinct pstack
 
-把 Lauren Tan 的 [pstack](https://github.com/cursor/plugins/tree/main/pstack) 技能与工作手册带入 Alcove 个人工作区的运行时。`@precinct/pstack` 0.1.0 是纯内容插件，仅包含技能、playbook、agent brief 和技能引用的配套资源，没有 dsh bundle、注册入口、边车、安装脚本或额外 npm 依赖。上游和本仓库修改均采用 MIT 许可。
+把 Lauren Tan 的 [pstack](https://github.com/cursor/plugins/tree/main/pstack) 技能与工作手册带入 Alcove 个人工作区的运行时。`@precinct/pstack` 0.1.1 是纯内容插件，仅包含技能、playbook、agent brief 和技能引用的配套资源，没有 dsh bundle、注册入口、边车、安装脚本或额外 npm 依赖。上游和本仓库修改均采用 MIT 许可。
 
 ## 使用与范围
 
@@ -29,7 +29,7 @@ node scripts/sync.mjs
 ./build.sh out
 ```
 
-产物为 `out/precinct-pstack-0.1.0.tgz`。构建先校验同步结果，再运行 `npm pack --ignore-scripts`，检查完整技能清单、playbook、agent brief、所有包内引用、宿主契约，以及不存在 bundle、安装生命周期脚本或运行时依赖。npm 缓存使用临时目录。
+产物为 `out/precinct-pstack-0.1.1.tgz`。构建先校验同步结果，再运行 `npm pack --ignore-scripts`，检查完整技能清单、playbook、agent brief、所有包内引用、宿主契约，以及不存在 bundle、安装生命周期脚本或运行时依赖。npm 缓存使用临时目录。
 
 ## 同步上游
 
