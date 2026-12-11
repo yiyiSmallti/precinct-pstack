@@ -1,6 +1,6 @@
 ---
 name: test-strategy
-description: "Pick the verification mix for a task before you verify it: which of end-to-end, TDD, contract, upgrade, concurrency, fault-injection, security, eval, property, golden, screenshot, benchmark and platform checks it needs, under the operator's test preference. Playbooks call it at their verify step; use it directly with /test-strategy."
+description: "验证之前先挑这次要做哪些检查：端到端、TDD、契约、升级、并发、故障注入、安全、评测、属性测试、golden 文件、截图、基准、多平台里要哪几样，按你的测试偏好来定。各流程到验证那步会调用它，也可以直接输入 /test-strategy。"
 disable-model-invocation: true
 ---
 

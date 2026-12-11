@@ -1,6 +1,6 @@
 ---
 name: principle-test-behavior-not-implementation
-description: "Apply when you write, change, or keep a test. Assert what the code's users can observe, so that the test fails when that behavior breaks and keeps passing when only the internals change."
+description: "写、改或保留一个测试时用：断言代码使用者能看到的东西，这样行为坏了测试就挂，只改内部时测试照样过。"
 disable-model-invocation: true
 ---
 

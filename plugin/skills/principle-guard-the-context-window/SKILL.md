@@ -1,6 +1,6 @@
 ---
 name: principle-guard-the-context-window
-description: "Apply when context is filling up: large outputs, long files, repeated reads, fan-out planning. Route bulk to subagents; keep summaries in the main thread, not raw payloads."
+description: "上下文快塞满时用（输出很大、文件很长、反复读、要分很多路规划）：大块的活交给子代理，主线程只留总结，不留原始内容。"
 disable-model-invocation: true
 ---
 

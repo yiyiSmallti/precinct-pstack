@@ -1,0 +1,612 @@
+diff --git a/skills/architect/SKILL.md b/skills/architect/SKILL.md
+index 0c1a133..5808918 100644
+--- a/skills/architect/SKILL.md
++++ b/skills/architect/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: architect
+-description: "Sketch types, signatures, and module structure before code, then stay in the loop while implementation fills in. Use for /architect, 'architect this', 'design this', or non-trivial work where jumping to code would lock in the wrong shape."
++description: "先把类型、函数签名和模块怎么分画出来再写代码，写的过程中也一直盯着。事情不小、直接写代码容易把结构写歪时用，或者输入 /architect。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/arena/SKILL.md b/skills/arena/SKILL.md
+index a3916a9..3a3bab7 100644
+--- a/skills/arena/SKILL.md
++++ b/skills/arena/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: arena
+-description: "Spawn N parallel candidates at the same task, pick a base, graft the strongest parts of the losers into it. Use for /arena, 'arena this', 'throw it in the arena', or when one attempt at a non-trivial artifact would lock in the wrong shape."
++description: "同一件事让好几个人各做一版，挑最好的当底子，再把其他版本的好地方拼进来。一次做出来容易做歪的东西用这个，输入 /arena。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/benchmark-checklist/SKILL.md b/skills/benchmark-checklist/SKILL.md
+index 88546fa..d5a51fd 100644
+--- a/skills/benchmark-checklist/SKILL.md
++++ b/skills/benchmark-checklist/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: benchmark-checklist
+-description: "Vet a perf measurement (limiter, tuning, limits, errors, repeatability, relevance, and whether the work happened) before you report or act on it. Use when you run a benchmark or report a speedup or regression you measured."
++description: "跑完性能测试、要说「变快了」或「变慢了」之前，先查一遍这个数靠不靠谱：卡在哪、配置对不对、能不能复现、测的是不是你以为的那件事。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/blast-radius/SKILL.md b/skills/blast-radius/SKILL.md
+index 1f5c951..29998da 100644
+--- a/skills/blast-radius/SKILL.md
++++ b/skills/blast-radius/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: blast-radius
+-description: "Find what a change could break somewhere else before it ships, beyond the diff, and prove the one fact it's safe because of by running real code instead of writing it up. Use for 'blast radius of X', 'what could this break', or reviewing a small diff you don't trust."
++description: "改动上线前，找出它可能在别处弄坏什么，不只看 diff。要真跑代码证明「为什么不会出事」，而不是写一段话说没事。改了一小段又心里没底时用。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/bro/SKILL.md b/skills/bro/SKILL.md
+index b1701b7..e71608b 100644
+--- a/skills/bro/SKILL.md
++++ b/skills/bro/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: bro
+-description: Restate the last message in plain human language, with no jargon.
++description: "把上一条回复换成大白话再说一遍，不用行话。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/correct/SKILL.md b/skills/correct/SKILL.md
+index c45e06f..15cda31 100644
+--- a/skills/correct/SKILL.md
++++ b/skills/correct/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: correct
+-description: "Find the mistakes agents keep repeating in this repo and make each one impossible. Try architecture first, then types, then a lint whose error names the fix, then a test, and write docs last. Prove each check fails on a real past mistake. Repeat this each time the operator corrects you. Use for /correct."
++description: "找出 agent 在这个仓库里反复犯的错，让它没法再犯：先从架构下手，不行靠类型，再不行加一条报错里直接写怎么改的 lint，再不行加测试，最后才写文档。每道检查都要拿过去真犯过的错证明能拦住。每次被人纠正后都可以跑一遍，输入 /correct。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/create-verification-skill/SKILL.md b/skills/create-verification-skill/SKILL.md
+index 2719d57..19cd610 100644
+--- a/skills/create-verification-skill/SKILL.md
++++ b/skills/create-verification-skill/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: create-verification-skill
+-description: "Generate a project-local verification skill that drives your app the way a user does — any language, framework, or platform. Use for /create-verification-skill, \"make a control skill for this repo\", or when a project has no scripted way to prove UI/CLI/service behavior."
++description: "给项目生成一个本地验证技能，让 agent 能像真用户一样操作你的应用，不限语言和平台。项目里没有现成办法证明界面、命令行或服务真的能用时用，输入 /create-verification-skill。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/figure-it-out/SKILL.md b/skills/figure-it-out/SKILL.md
+index 7356e0e..fde2c47 100644
+--- a/skills/figure-it-out/SKILL.md
++++ b/skills/figure-it-out/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: figure-it-out
+-description: "Design an auditable playbook when no narrower one fits: a large migration, an ambitious multi-part change, or work a human reviews after stepping away. Scales rigor to the task, runs a hypothesis loop, and logs decisions. Use for /figure-it-out or 'figure it out'."
++description: "没有现成流程能套时，现场设计一套事后能查账的做法：大迁移、牵扯很多部分的大改动，或者人走开回来再看的活。按事情大小决定多严谨，边猜边验，每个决定都记下来。输入 /figure-it-out。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/how/SKILL.md b/skills/how/SKILL.md
+index fd0aa67..7f52bc2 100644
+--- a/skills/how/SKILL.md
++++ b/skills/how/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: how
+-description: "Use for \"how does X work\", code walkthroughs before changing something, and placement / ownership / layering questions (\"where should this live\", \"which package owns this\", \"is this the right layer\"). Explains subsystem architecture, runtime flow, onboarding mental models. Use why for motivation."
++description: "问「X 是怎么工作的」、改东西前先过一遍代码，或者问「这段该放哪、归哪个包管、放这层对不对」时用。讲清楚模块结构、运行时怎么流转、这块该怎么理解。想知道「为什么这么做」用 why。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/in-your-own-words/SKILL.md b/skills/in-your-own-words/SKILL.md
+index 4b2a476..67724db 100644
+--- a/skills/in-your-own-words/SKILL.md
++++ b/skills/in-your-own-words/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: in-your-own-words
+-description: "Restate in your own words what you think the user's goals are and what problem they're trying to solve. Use for /in-your-own-words."
++description: "用你自己的话复述一遍：你理解的用户目标是什么、想解决什么问题。输入 /in-your-own-words。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/interrogate/SKILL.md b/skills/interrogate/SKILL.md
+index 8e05df6..2122b91 100644
+--- a/skills/interrogate/SKILL.md
++++ b/skills/interrogate/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: interrogate
+-description: "Use for \"interrogate\", \"adversarial review\", \"panel review\", \"challenge this\", \"stress test this code\", \"find blind spots\", or \"tear this apart\". Adversaries try to break a change or design, and only findings proven by a run survive."
++description: "找人专门挑刺：让几个「对手」想办法把一个改动或设计搞坏，只有真跑出来证明的问题才算数。说「挑挑刺」「压力测试一下」「找找盲点」时用，或输入 /interrogate。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/ketchup/SKILL.md b/skills/ketchup/SKILL.md
+index 9eef27f..0c94dee 100644
+--- a/skills/ketchup/SKILL.md
++++ b/skills/ketchup/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: ketchup
+-description: "Catch the user up on what changed in this chat since their last message, in plain words and small visuals. List every item waiting on them with what they need to decide it from the reply alone. Use for /ketchup."
++description: "给用户补课：从用户上次发消息到现在，这里改了什么，用大白话和小图讲清楚。把所有等用户拍板的事列出来，每件附上做决定需要的信息，只看这条回复就能决定。输入 /ketchup。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/maintain-verification-skill/SKILL.md b/skills/maintain-verification-skill/SKILL.md
+index 85225a8..b63ff05 100644
+--- a/skills/maintain-verification-skill/SKILL.md
++++ b/skills/maintain-verification-skill/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: maintain-verification-skill
+-description: "Periodic pass that keeps a project's verification skill and feature map honest: parallel source readers per feature, one live session driving every feature, at most one PR of proven corrections. Use for /maintain-verification-skill or \"audit the verify skill\"."
++description: "定期检查项目的验证技能和功能清单还对不对：每个功能派一个人读代码，再开一个真实会话把每个功能都点一遍，最多开一个 PR 修正查实的问题。输入 /maintain-verification-skill。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/no-comments/SKILL.md b/skills/no-comments/SKILL.md
+index b49b250..d571ca1 100644
+--- a/skills/no-comments/SKILL.md
++++ b/skills/no-comments/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: no-comments
+-description: "Spawn Comment Sicko, fix accepted findings, and offer encodings for claimed constraints."
++description: "叫「注释杀手」来挑代码里多余的注释，修掉认可的那些；注释里说的约束，能变成代码检查的就提出来。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/poteto-help/SKILL.md b/skills/poteto-help/SKILL.md
+index 816d469..9d24277 100644
+--- a/skills/poteto-help/SKILL.md
++++ b/skills/poteto-help/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: poteto-help
+-description: Guides users through pstack setup, /poteto-mode, and picking the skill, playbook, or principle for a task. Type /poteto-help with a question.
++description: "带你上手 pstack：怎么设置、怎么用 /poteto-mode、某件事该挑哪个技能、流程或原则。输入 /poteto-help 加上你的问题。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/poteto-mode/SKILL.md b/skills/poteto-mode/SKILL.md
+index 6cf7306..b778fa8 100644
+--- a/skills/poteto-mode/SKILL.md
++++ b/skills/poteto-mode/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: poteto-mode
+-description: poteto's agent style for concise, detailed responses, deliberate subagents, unslopped prose, simple code, and verified work. Use for poteto, /poteto-mode, or requests to work in this style.
++description: "poteto 的干活方式：回答简短但有细节，子代理只在该用时用，文字不带 AI 腔，代码简单，做完要验证。输入 /poteto-mode，或者让它照这个风格干活。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/principle-attack-the-premise/SKILL.md b/skills/principle-attack-the-premise/SKILL.md
+index 5ee25b0..b00b756 100644
+--- a/skills/principle-attack-the-premise/SKILL.md
++++ b/skills/principle-attack-the-premise/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: principle-attack-the-premise
+-description: "Apply when two or more fixes that share one premise have failed the same gate. Write the premise down and test it directly before you write another fix that assumes it."
++description: "基于同一个假设的两次以上修复都卡在同一关时用：先把那个假设写下来直接验证，别再写一个照样建立在它上面的修复。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/principle-boundary-discipline/SKILL.md b/skills/principle-boundary-discipline/SKILL.md
+index 95b2209..ceda51a 100644
+--- a/skills/principle-boundary-discipline/SKILL.md
++++ b/skills/principle-boundary-discipline/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: principle-boundary-discipline
+-description: "Apply when wiring validation, error handling, or framework adapters. Concentrate guards at system boundaries (CLI, config, network, external APIs); trust internal types and keep business logic in pure functions."
++description: "写校验、错误处理或框架适配时用：检查集中放在系统边界（命令行、配置、网络、外部 API），内部就信任类型，业务逻辑写成纯函数。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/principle-build-the-lever/SKILL.md b/skills/principle-build-the-lever/SKILL.md
+index 8f9b5a9..fdea623 100644
+--- a/skills/principle-build-the-lever/SKILL.md
++++ b/skills/principle-build-the-lever/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: principle-build-the-lever
+-description: "Apply to any non-trivial work, not just bulk work: edits, migrations, analyses, checks. Build the tool that does it or proves it (codemod, script, generator, or a skill your subagents follow) instead of working by hand. The tool is the artifact a reviewer can rerun."
++description: "只要不是小事都适用，不光是批量活：改代码、迁移、分析、检查。别手工一点点做，先做个工具来做或来证明（codemod、脚本、生成器，或给子代理照着做的技能）。工具本身就是审查的人能重跑的成果。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/principle-encode-lessons-in-structure/SKILL.md b/skills/principle-encode-lessons-in-structure/SKILL.md
+index 4a96f77..433bbc0 100644
+--- a/skills/principle-encode-lessons-in-structure/SKILL.md
++++ b/skills/principle-encode-lessons-in-structure/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: principle-encode-lessons-in-structure
+-description: "Apply when you catch yourself writing the same instruction a second time, or notice a recurring correction. Encode the rule as a lint, metadata flag, runtime check, or script instead of more text."
++description: "发现自己第二次写同一条叮嘱，或者同一个问题被反复纠正时用：把规则变成 lint、元数据标记、运行时检查或脚本，而不是再多写一段文字。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/principle-exhaust-the-design-space/SKILL.md b/skills/principle-exhaust-the-design-space/SKILL.md
+index 395a083..22a66f4 100644
+--- a/skills/principle-exhaust-the-design-space/SKILL.md
++++ b/skills/principle-exhaust-the-design-space/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: principle-exhaust-the-design-space
+-description: "Apply when facing a novel UI interaction or architectural decision with no precedent in the codebase. Build 2-3 competing prototypes and compare side by side before committing."
++description: "碰到代码库里没先例的新交互或架构决定时用：先做两三个互相竞争的原型，并排比完再定。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/principle-experience-first/SKILL.md b/skills/principle-experience-first/SKILL.md
+index 5ea5174..208f40d 100644
+--- a/skills/principle-experience-first/SKILL.md
++++ b/skills/principle-experience-first/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: principle-experience-first
+-description: "Apply when product, UX, or feature-scope tradeoffs come up. Choose user delight over implementation convenience; ship fewer polished features over more rough ones."
++description: "在产品、体验或功能范围上要取舍时用：选让用户爽的，而不是让实现省事的；宁可少做几个打磨好的功能，也别堆一堆粗糙的。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/principle-explain-the-number/SKILL.md b/skills/principle-explain-the-number/SKILL.md
+index 7ff00fc..1cd127e 100644
+--- a/skills/principle-explain-the-number/SKILL.md
++++ b/skills/principle-explain-the-number/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: principle-explain-the-number
+-description: "Apply before you measure, and before you trust, report, or act on a number you measured: a speedup, a regression, a throughput, a latency, or an eval result. Find what limits it, and rule out that it measured something other than the work you think."
++description: "测量之前，以及相信、汇报或根据测出来的数做决定之前用（提速、退化、吞吐、延迟、评测结果）：搞清楚是什么在限制它，并排除它其实测的是别的东西。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/principle-fix-root-causes/SKILL.md b/skills/principle-fix-root-causes/SKILL.md
+index b5e4116..4bcd0ab 100644
+--- a/skills/principle-fix-root-causes/SKILL.md
++++ b/skills/principle-fix-root-causes/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: principle-fix-root-causes
+-description: "Apply when debugging. Trace each symptom back to the first place the system went wrong and fix it there. A guard is a fix only when the state it handles is legitimate."
++description: "调试时用：顺着每个症状往回找到系统最早出错的地方，在那里修。只有它处理的情况本来就合理时，加个防护才算修复。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/principle-foundational-thinking/SKILL.md b/skills/principle-foundational-thinking/SKILL.md
+index 4571b23..4febae7 100644
+--- a/skills/principle-foundational-thinking/SKILL.md
++++ b/skills/principle-foundational-thinking/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: principle-foundational-thinking
+-description: "Apply before writing logic: choosing core types and data structures, sequencing scaffold-vs-feature work, asking what concurrent actors share. Get the data structures right so downstream code becomes obvious."
++description: "写逻辑之前用：选核心类型和数据结构、决定先搭架子还是先做功能、想清楚并发的几方共享什么。数据结构选对了，后面的代码自然就清楚了。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/principle-guard-the-context-window/SKILL.md b/skills/principle-guard-the-context-window/SKILL.md
+index 0a1d3cf..14dfec1 100644
+--- a/skills/principle-guard-the-context-window/SKILL.md
++++ b/skills/principle-guard-the-context-window/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: principle-guard-the-context-window
+-description: "Apply when context is filling up: large outputs, long files, repeated reads, fan-out planning. Route bulk to subagents; keep summaries in the main thread, not raw payloads."
++description: "上下文快塞满时用（输出很大、文件很长、反复读、要分很多路规划）：大块的活交给子代理，主线程只留总结，不留原始内容。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/principle-laziness-protocol/SKILL.md b/skills/principle-laziness-protocol/SKILL.md
+index 016c3c7..ca4ca88 100644
+--- a/skills/principle-laziness-protocol/SKILL.md
++++ b/skills/principle-laziness-protocol/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: principle-laziness-protocol
+-description: "Apply when refactoring, evaluating diff size, or tempted to add abstractions, layers, or signal threading. Bias toward deletion and the smallest change that solves the problem."
++description: "重构、评估改动大小，或者忍不住想加抽象、加层、到处传参数时用：优先删，选能解决问题的最小改动。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/principle-make-operations-idempotent/SKILL.md b/skills/principle-make-operations-idempotent/SKILL.md
+index 7c61fe4..cdb7bea 100644
+--- a/skills/principle-make-operations-idempotent/SKILL.md
++++ b/skills/principle-make-operations-idempotent/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: principle-make-operations-idempotent
+-description: "Apply when designing commands, lifecycle steps, or processing loops that run amid crashes, restarts, and retries. Converge to the same end state regardless of partial prior runs."
++description: "设计会遇到崩溃、重启、重试的命令、生命周期步骤或处理循环时用：不管之前跑了一半没有，最后都落到同一个结果。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/principle-migrate-callers-then-delete-legacy-apis/SKILL.md b/skills/principle-migrate-callers-then-delete-legacy-apis/SKILL.md
+index 57ddd7b..075d165 100644
+--- a/skills/principle-migrate-callers-then-delete-legacy-apis/SKILL.md
++++ b/skills/principle-migrate-callers-then-delete-legacy-apis/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: principle-migrate-callers-then-delete-legacy-apis
+-description: "Apply when introducing a new internal API while old callers still exist. Migrate callers and delete the old API in the same wave instead of preserving compatibility layers."
++description: "上了新的内部 API、旧调用方还在时用：把调用方迁过去，同一批把旧 API 删掉，别留兼容层。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/principle-minimize-reader-load/SKILL.md b/skills/principle-minimize-reader-load/SKILL.md
+index 19dd487..d3851a3 100644
+--- a/skills/principle-minimize-reader-load/SKILL.md
++++ b/skills/principle-minimize-reader-load/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: principle-minimize-reader-load
+-description: "Apply when reviewing or shaping code that's hard to trace. Count layers between question and answer, and hidden state in the reader's head; collapse one-caller wrappers and shrink mutable scope."
++description: "审查或整理难跟的代码时用：数一数从问题到答案要跳几层，读的人脑子里要记多少隐藏状态；去掉只有一个调用方的包装层，缩小可变状态的范围。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/principle-model-the-domain/SKILL.md b/skills/principle-model-the-domain/SKILL.md
+index 88ba012..fb64f11 100644
+--- a/skills/principle-model-the-domain/SKILL.md
++++ b/skills/principle-model-the-domain/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: principle-model-the-domain
+-description: "Apply when writing stateful logic, or when code branches a lot or repeats a shape assumption across files."
++description: "写有状态的逻辑时用，或者代码分支特别多、同一个数据形状的假设在好几个文件里重复时用。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/principle-never-block-on-the-human/SKILL.md b/skills/principle-never-block-on-the-human/SKILL.md
+index 3003a7c..e71a5c5 100644
+--- a/skills/principle-never-block-on-the-human/SKILL.md
++++ b/skills/principle-never-block-on-the-human/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: principle-never-block-on-the-human
+-description: "Apply when tempted to ask 'should I do X?' on reversible work within a confirmed plan."
++description: "在已经确认的计划里，碰到能撤回的事还想问「要不要做 X」时用。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/principle-outcome-oriented-execution/SKILL.md b/skills/principle-outcome-oriented-execution/SKILL.md
+index c49be0b..32f7c1c 100644
+--- a/skills/principle-outcome-oriented-execution/SKILL.md
++++ b/skills/principle-outcome-oriented-execution/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: principle-outcome-oriented-execution
+-description: "Apply during planned rewrites and migrations with explicit phase boundaries. Converge on the target architecture; don't preserve smooth intermediate states with throwaway compatibility code."
++description: "分阶段的重写和迁移中用：直奔目标架构，别为了中间状态好看写一次性的兼容代码。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/principle-prove-it-works/SKILL.md b/skills/principle-prove-it-works/SKILL.md
+index 1c293b3..dae3894 100644
+--- a/skills/principle-prove-it-works/SKILL.md
++++ b/skills/principle-prove-it-works/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: principle-prove-it-works
+-description: "Apply after completing a task, before declaring done. Verify against the real artifact (run the feature, read the actual value, inspect the diff), not a proxy, self-report, or 'it compiles.'"
++description: "做完任务、说完成之前用：拿真东西验证（真跑功能、读真实的值、看 diff），别靠替代指标、自己说说或「能编译过」。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/principle-redesign-from-first-principles/SKILL.md b/skills/principle-redesign-from-first-principles/SKILL.md
+index 5ca5246..02fd370 100644
+--- a/skills/principle-redesign-from-first-principles/SKILL.md
++++ b/skills/principle-redesign-from-first-principles/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: principle-redesign-from-first-principles
+-description: "Apply when integrating a new requirement into an existing design."
++description: "往现有设计里加新需求时用。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/principle-separate-before-serializing-shared-state/SKILL.md b/skills/principle-separate-before-serializing-shared-state/SKILL.md
+index 6a4c3b8..4ef047c 100644
+--- a/skills/principle-separate-before-serializing-shared-state/SKILL.md
++++ b/skills/principle-separate-before-serializing-shared-state/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: principle-separate-before-serializing-shared-state
+-description: "Apply when concurrent actors might write to the same file, branch, key, or state object. Eliminate the sharing first; serialize structurally only when one shared writer is a real invariant."
++description: "几方可能同时写同一个文件、分支、键或状态对象时用：先想办法不共享；只有「必须只有一个写的人」确实是硬约束时，才从结构上让它们排队。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/principle-sequence-verifiable-units/SKILL.md b/skills/principle-sequence-verifiable-units/SKILL.md
+index 3998185..6690727 100644
+--- a/skills/principle-sequence-verifiable-units/SKILL.md
++++ b/skills/principle-sequence-verifiable-units/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: principle-sequence-verifiable-units
+-description: "Apply to multi-step work (sweeps, migrations, runs of similar edits) and to how you stack commits and PRs. Break work into small units that each end in a verifiable state, check each before the next, and order delivery so the sequence proves itself to a reviewer."
++description: "多步骤的活（批量清理、迁移、一串类似的改动），以及怎么叠 commit 和 PR 时用：把活拆成小块，每块做完都能验证，验完再做下一块，交付顺序要让审查的人一路看下来就信了。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/principle-subtract-before-you-add/SKILL.md b/skills/principle-subtract-before-you-add/SKILL.md
+index b8740ba..c46bb50 100644
+--- a/skills/principle-subtract-before-you-add/SKILL.md
++++ b/skills/principle-subtract-before-you-add/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: principle-subtract-before-you-add
+-description: "Apply when sequencing an addition, refactor, or rewrite. Remove dead code, redundant validators, and stub references first, then build on the simpler base."
++description: "安排新增、重构或重写的顺序时用：先删死代码、多余的校验和空壳引用，再在更简单的底子上盖。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/principle-test-behavior-not-implementation/SKILL.md b/skills/principle-test-behavior-not-implementation/SKILL.md
+index 094b942..6c62260 100644
+--- a/skills/principle-test-behavior-not-implementation/SKILL.md
++++ b/skills/principle-test-behavior-not-implementation/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: principle-test-behavior-not-implementation
+-description: "Apply when you write, change, or keep a test. Assert what the code's users can observe, so that the test fails when that behavior breaks and keeps passing when only the internals change."
++description: "写、改或保留一个测试时用：断言代码使用者能看到的东西，这样行为坏了测试就挂，只改内部时测试照样过。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/principle-type-system-discipline/SKILL.md b/skills/principle-type-system-discipline/SKILL.md
+index 852aab0..d9e1dbf 100644
+--- a/skills/principle-type-system-discipline/SKILL.md
++++ b/skills/principle-type-system-discipline/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: principle-type-system-discipline
+-description: "Apply when designing types, reviewing a function signature, or writing code in any statically-typed language. Make illegal states unrepresentable, brand semantic primitives, parse external data at boundaries, exhaust variants, derive from authoritative schemas."
++description: "设计类型、审查函数签名，或用任何静态类型语言写代码时用：让非法状态写不出来，给有含义的基础类型加标记，外部数据在边界解析，变体分支写全，类型从权威的 schema 推出来。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/reflect/SKILL.md b/skills/reflect/SKILL.md
+index 283a202..e6b8417 100644
+--- a/skills/reflect/SKILL.md
++++ b/skills/reflect/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: reflect
+-description: Mine the active transcript for durable learnings and route each to a concrete edit on an existing skill. Use when the user says reflect.
++description: "翻一遍当前对话，找出值得长期留下的经验，每条落到某个现有技能的具体修改上。用户说 reflect 时用。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/reframe/SKILL.md b/skills/reframe/SKILL.md
+index 57a2198..81c8ca9 100644
+--- a/skills/reframe/SKILL.md
++++ b/skills/reframe/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: reframe
+-description: "Teach the expert words for what the operator is building, borrow words from neighboring fields that solved the same problem, then rewrite their description with them. Use for /reframe."
++description: "告诉你你在做的东西行家怎么叫，再从解决过同样问题的相邻领域借词，然后用这些词重写你的描述。输入 /reframe。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/sharpen/SKILL.md b/skills/sharpen/SKILL.md
+index 2a03402..cd9ecdc 100644
+--- a/skills/sharpen/SKILL.md
++++ b/skills/sharpen/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: sharpen
+-description: "Make a task deeper, not bigger, then rewrite the prompt. Use for /sharpen."
++description: "把任务做深而不是做大，然后重写提示词。输入 /sharpen。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/show-me-your-work/SKILL.md b/skills/show-me-your-work/SKILL.md
+index 20bd2f7..2a209e8 100644
+--- a/skills/show-me-your-work/SKILL.md
++++ b/skills/show-me-your-work/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: show-me-your-work
+-description: "Keep a reviewable decision trail for long-running or unattended work: a TSV log with one row per decision (what, why, evidence, result). Local by default; commit it when a reviewer needs the trail to trust the result. Use for /show-me-your-work, autonomous or multi-phase runs, or work a human reviews after stepping away."
++description: "长时间或没人盯的活，留一份能审查的决策记录：一个 TSV 表，每个决定一行（做了什么、为什么、证据、结果）。默认只放本地，审查的人要靠它信任结果时再提交。适合自动跑、分好几个阶段或人走开回来再看的活，输入 /show-me-your-work。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/swarm/SKILL.md b/skills/swarm/SKILL.md
+index b57fad2..75759cc 100644
+--- a/skills/swarm/SKILL.md
++++ b/skills/swarm/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: swarm
+-description: "Fan out N parallel workers, drain them, and return one report. Use for /swarm, 'swarm this', or parallel coverage, races, gauntlets, and exploration."
++description: "同时派出好几个干活的，等都做完，汇成一份报告。适合要并行覆盖、比赛、闯关或探索的活，输入 /swarm。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/tdd/SKILL.md b/skills/tdd/SKILL.md
+index ce81ef6..37022ea 100644
+--- a/skills/tdd/SKILL.md
++++ b/skills/tdd/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: tdd
+-description: "Use only when the user explicitly asks for TDD, a failing test, or a regression test, OR when the test-strategy skill picked TDD for the task. Skip when the test path is unclear, expensive, integration-heavy, or not requested."
++description: "只在用户明确要 TDD、要一个先失败的测试或回归测试，或者 test-strategy 给这个任务选了 TDD 时用。测试路径不清楚、成本高、要大量集成，或者没人要求时就别用。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/teach/SKILL.md b/skills/teach/SKILL.md
+index 6146b65..796f6e6 100644
+--- a/skills/teach/SKILL.md
++++ b/skills/teach/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: teach
+-description: "Explain a body of work plainly so a person actually understands it. Runs the `how` and `why` skills and weaves what they find into one clear explanation. Use for 'teach me this', 'help me really understand X', 'explain this change or subsystem to me'."
++description: "把一块工作讲明白，让人真的懂。会先跑 how 和 why 两个技能，再把找到的东西编成一个清楚的讲解。说「教教我」「帮我真正弄懂 X」「给我讲讲这个改动或模块」时用。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/technical-writing/SKILL.md b/skills/technical-writing/SKILL.md
+index 6f53776..e11f8cd 100644
+--- a/skills/technical-writing/SKILL.md
++++ b/skills/technical-writing/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: technical-writing
+-description: "Layered technical-writing standard: Diátaxis structure, Google developer style sentences, STE instruction rules, Global English syntax. Use for /technical-writing or when writing or reviewing docs, RFCs, readmes, PR descriptions, or commit messages."
++description: "一套分层的技术写作规范：用 Diátaxis 分文档类型，句子照 Google 开发者文档风格，操作步骤照 STE 规则，语法照 Global English。写或审文档、RFC、README、PR 描述、commit 信息时用，或输入 /technical-writing。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/typescript-best-practices/SKILL.md b/skills/typescript-best-practices/SKILL.md
+index e1e5aa7..7ab388e 100644
+--- a/skills/typescript-best-practices/SKILL.md
++++ b/skills/typescript-best-practices/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: typescript-best-practices
+-description: TypeScript best practices. Use when reading or editing any .ts or .tsx file.
++description: "TypeScript 的好习惯。读或改任何 .ts、.tsx 文件时用。"
+ paths: ["**/*.ts", "**/*.tsx"]
+ disable-model-invocation: true
+ ---
+diff --git a/skills/unslop/SKILL.md b/skills/unslop/SKILL.md
+index 583fe48..c2cef7c 100644
+--- a/skills/unslop/SKILL.md
++++ b/skills/unslop/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: unslop
+-description: Cut AI tells from any writing.
++description: "把文字里的 AI 腔删掉。"
+ disable-model-invocation: true
+ ---
+ 
+diff --git a/skills/why/SKILL.md b/skills/why/SKILL.md
+index 9939783..fb0912c 100644
+--- a/skills/why/SKILL.md
++++ b/skills/why/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: why
+-description: "Use for 'why does X work this way', 'why we picked Y', design rationale, regressions, postmortems, or data-backed thresholds. Returns a cited read on decisions and tradeoffs. Use how for runtime behavior."
++description: "问「X 为什么是这样」「当初为什么选 Y」、设计理由、怎么退化的、事故复盘、有数据撑的阈值时用。给出带出处的解读，讲清当时的决定和取舍。想知道运行时怎么跑用 how。"
+ disable-model-invocation: true
+ ---
+ 

@@ -1,6 +1,6 @@
 ---
 name: principle-prove-it-works
-description: "Apply after completing a task, before declaring done. Verify against the real artifact (run the feature, read the actual value, inspect the diff), not a proxy, self-report, or 'it compiles.'"
+description: "做完任务、说完成之前用：拿真东西验证（真跑功能、读真实的值、看 diff），别靠替代指标、自己说说或「能编译过」。"
 disable-model-invocation: true
 ---
 

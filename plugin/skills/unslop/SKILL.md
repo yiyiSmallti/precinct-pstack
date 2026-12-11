@@ -1,6 +1,6 @@
 ---
 name: unslop
-description: Cut AI tells from any writing.
+description: "把文字里的 AI 腔删掉。"
 disable-model-invocation: true
 ---
 

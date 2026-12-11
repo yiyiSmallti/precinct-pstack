@@ -1,6 +1,6 @@
 ---
 name: principle-laziness-protocol
-description: "Apply when refactoring, evaluating diff size, or tempted to add abstractions, layers, or signal threading. Bias toward deletion and the smallest change that solves the problem."
+description: "重构、评估改动大小，或者忍不住想加抽象、加层、到处传参数时用：优先删，选能解决问题的最小改动。"
 disable-model-invocation: true
 ---
 

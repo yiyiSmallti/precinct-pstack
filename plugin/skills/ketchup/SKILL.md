@@ -1,6 +1,6 @@
 ---
 name: ketchup
-description: "Catch the user up on what changed in this chat since their last message, in plain words and small visuals. List every item waiting on them with what they need to decide it from the reply alone. Use for /ketchup."
+description: "给用户补课：从用户上次发消息到现在，这里改了什么，用大白话和小图讲清楚。把所有等用户拍板的事列出来，每件附上做决定需要的信息，只看这条回复就能决定。输入 /ketchup。"
 disable-model-invocation: true
 ---
 

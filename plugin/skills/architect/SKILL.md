@@ -1,6 +1,6 @@
 ---
 name: architect
-description: "Sketch types, signatures, and module structure before code, then stay in the loop while implementation fills in. Use for /architect, 'architect this', 'design this', or non-trivial work where jumping to code would lock in the wrong shape."
+description: "先把类型、函数签名和模块怎么分画出来再写代码，写的过程中也一直盯着。事情不小、直接写代码容易把结构写歪时用，或者输入 /architect。"
 disable-model-invocation: true
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: tdd
-description: "Use only when the user explicitly asks for TDD, a failing test, or a regression test, OR when the test-strategy skill picked TDD for the task. Skip when the test path is unclear, expensive, integration-heavy, or not requested."
+description: "只在用户明确要 TDD、要一个先失败的测试或回归测试，或者 test-strategy 给这个任务选了 TDD 时用。测试路径不清楚、成本高、要大量集成，或者没人要求时就别用。"
 disable-model-invocation: true
 ---
 

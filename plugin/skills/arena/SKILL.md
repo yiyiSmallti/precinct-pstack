@@ -1,6 +1,6 @@
 ---
 name: arena
-description: "Spawn N parallel candidates at the same task, pick a base, graft the strongest parts of the losers into it. Use for /arena, 'arena this', 'throw it in the arena', or when one attempt at a non-trivial artifact would lock in the wrong shape."
+description: "同一件事让好几个人各做一版，挑最好的当底子，再把其他版本的好地方拼进来。一次做出来容易做歪的东西用这个，输入 /arena。"
 disable-model-invocation: true
 ---
 

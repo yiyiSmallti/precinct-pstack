@@ -1,6 +1,6 @@
 ---
 name: swarm
-description: "Fan out N parallel workers, drain them, and return one report. Use for /swarm, 'swarm this', or parallel coverage, races, gauntlets, and exploration."
+description: "同时派出好几个干活的，等都做完，汇成一份报告。适合要并行覆盖、比赛、闯关或探索的活，输入 /swarm。"
 disable-model-invocation: true
 ---
 

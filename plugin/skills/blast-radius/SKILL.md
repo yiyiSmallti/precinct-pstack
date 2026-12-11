@@ -1,6 +1,6 @@
 ---
 name: blast-radius
-description: "Find what a change could break somewhere else before it ships, beyond the diff, and prove the one fact it's safe because of by running real code instead of writing it up. Use for 'blast radius of X', 'what could this break', or reviewing a small diff you don't trust."
+description: "改动上线前，找出它可能在别处弄坏什么，不只看 diff。要真跑代码证明「为什么不会出事」，而不是写一段话说没事。改了一小段又心里没底时用。"
 disable-model-invocation: true
 ---
 

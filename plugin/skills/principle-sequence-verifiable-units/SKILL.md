@@ -1,6 +1,6 @@
 ---
 name: principle-sequence-verifiable-units
-description: "Apply to multi-step work (sweeps, migrations, runs of similar edits) and to how you stack commits and PRs. Break work into small units that each end in a verifiable state, check each before the next, and order delivery so the sequence proves itself to a reviewer."
+description: "多步骤的活（批量清理、迁移、一串类似的改动），以及怎么叠 commit 和 PR 时用：把活拆成小块，每块做完都能验证，验完再做下一块，交付顺序要让审查的人一路看下来就信了。"
 disable-model-invocation: true
 ---
 

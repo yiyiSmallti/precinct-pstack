@@ -1,6 +1,6 @@
 ---
 name: principle-never-block-on-the-human
-description: "Apply when tempted to ask 'should I do X?' on reversible work within a confirmed plan."
+description: "在已经确认的计划里，碰到能撤回的事还想问「要不要做 X」时用。"
 disable-model-invocation: true
 ---
 
