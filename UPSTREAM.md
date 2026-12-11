@@ -16,6 +16,7 @@
 | [004-pr-playbooks.patch](patches/004-pr-playbooks.patch) | opening-a-pr、babysit、autopilot-stack、autonomous-run、session-pickup：PATH 上的 gh/glab、本地 worktree、停止自动合并与外发消息。 |
 | [005-kept-content-portability.patch](patches/005-kept-content-portability.patch) | 其余保留内容中的 Cursor 路径、模型、内置命令和裁剪后引用；项目技能写入 `.agents/skills/`。 |
 | [006-test-strategy.patch](patches/006-test-strategy.patch) | bug-fix、feature、refactoring 与 tdd 接入本地 test-strategy。 |
+| [007-zh-skill-descriptions.patch](patches/007-zh-skill-descriptions.patch) | 所有技能 frontmatter 的 `description` 改成大白话中文，正文不动。本地 test-strategy 直接在 `local/skills/` 里改。 |
 
 `scripts/sync.mjs` 同时检查排除名称、Cursor 专用依赖和字段、模型标识、内置命令及包内 Markdown 相对链接。规则集中在 `upstream.json` 的选择和 `lint.patterns` 中，链接存在性由同步器统一检查。
 

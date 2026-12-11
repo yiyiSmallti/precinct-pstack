@@ -1,6 +1,6 @@
 ---
 name: principle-experience-first
-description: "Apply when product, UX, or feature-scope tradeoffs come up. Choose user delight over implementation convenience; ship fewer polished features over more rough ones."
+description: "在产品、体验或功能范围上要取舍时用：选让用户爽的，而不是让实现省事的；宁可少做几个打磨好的功能，也别堆一堆粗糙的。"
 disable-model-invocation: true
 ---
 

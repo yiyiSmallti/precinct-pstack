@@ -1,6 +1,6 @@
 ---
 name: how
-description: "Use for \"how does X work\", code walkthroughs before changing something, and placement / ownership / layering questions (\"where should this live\", \"which package owns this\", \"is this the right layer\"). Explains subsystem architecture, runtime flow, onboarding mental models. Use why for motivation."
+description: "问「X 是怎么工作的」、改东西前先过一遍代码，或者问「这段该放哪、归哪个包管、放这层对不对」时用。讲清楚模块结构、运行时怎么流转、这块该怎么理解。想知道「为什么这么做」用 why。"
 disable-model-invocation: true
 ---
 

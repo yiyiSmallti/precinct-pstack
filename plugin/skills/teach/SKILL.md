@@ -1,6 +1,6 @@
 ---
 name: teach
-description: "Explain a body of work plainly so a person actually understands it. Runs the `how` and `why` skills and weaves what they find into one clear explanation. Use for 'teach me this', 'help me really understand X', 'explain this change or subsystem to me'."
+description: "把一块工作讲明白，让人真的懂。会先跑 how 和 why 两个技能，再把找到的东西编成一个清楚的讲解。说「教教我」「帮我真正弄懂 X」「给我讲讲这个改动或模块」时用。"
 disable-model-invocation: true
 ---
 

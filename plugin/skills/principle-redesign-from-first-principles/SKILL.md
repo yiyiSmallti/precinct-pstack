@@ -1,6 +1,6 @@
 ---
 name: principle-redesign-from-first-principles
-description: "Apply when integrating a new requirement into an existing design."
+description: "往现有设计里加新需求时用。"
 disable-model-invocation: true
 ---
 

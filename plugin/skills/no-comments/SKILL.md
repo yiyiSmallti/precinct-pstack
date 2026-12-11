@@ -1,6 +1,6 @@
 ---
 name: no-comments
-description: "Spawn Comment Sicko, fix accepted findings, and offer encodings for claimed constraints."
+description: "叫「注释杀手」来挑代码里多余的注释，修掉认可的那些；注释里说的约束，能变成代码检查的就提出来。"
 disable-model-invocation: true
 ---
 

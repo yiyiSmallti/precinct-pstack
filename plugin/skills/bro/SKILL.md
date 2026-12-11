@@ -1,6 +1,6 @@
 ---
 name: bro
-description: Restate the last message in plain human language, with no jargon.
+description: "把上一条回复换成大白话再说一遍，不用行话。"
 disable-model-invocation: true
 ---
 

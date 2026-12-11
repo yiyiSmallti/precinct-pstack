@@ -1,6 +1,6 @@
 ---
 name: create-verification-skill
-description: "Generate a project-local verification skill that drives your app the way a user does — any language, framework, or platform. Use for /create-verification-skill, \"make a control skill for this repo\", or when a project has no scripted way to prove UI/CLI/service behavior."
+description: "给项目生成一个本地验证技能，让 agent 能像真用户一样操作你的应用，不限语言和平台。项目里没有现成办法证明界面、命令行或服务真的能用时用，输入 /create-verification-skill。"
 disable-model-invocation: true
 ---
 

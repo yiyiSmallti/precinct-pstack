@@ -1,6 +1,6 @@
 ---
 name: principle-attack-the-premise
-description: "Apply when two or more fixes that share one premise have failed the same gate. Write the premise down and test it directly before you write another fix that assumes it."
+description: "基于同一个假设的两次以上修复都卡在同一关时用：先把那个假设写下来直接验证，别再写一个照样建立在它上面的修复。"
 disable-model-invocation: true
 ---
 

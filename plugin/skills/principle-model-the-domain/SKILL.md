@@ -1,6 +1,6 @@
 ---
 name: principle-model-the-domain
-description: "Apply when writing stateful logic, or when code branches a lot or repeats a shape assumption across files."
+description: "写有状态的逻辑时用，或者代码分支特别多、同一个数据形状的假设在好几个文件里重复时用。"
 disable-model-invocation: true
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: benchmark-checklist
-description: "Vet a perf measurement (limiter, tuning, limits, errors, repeatability, relevance, and whether the work happened) before you report or act on it. Use when you run a benchmark or report a speedup or regression you measured."
+description: "跑完性能测试、要说「变快了」或「变慢了」之前，先查一遍这个数靠不靠谱：卡在哪、配置对不对、能不能复现、测的是不是你以为的那件事。"
 disable-model-invocation: true
 ---
 

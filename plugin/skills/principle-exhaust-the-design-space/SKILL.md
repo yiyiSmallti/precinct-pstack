@@ -1,6 +1,6 @@
 ---
 name: principle-exhaust-the-design-space
-description: "Apply when facing a novel UI interaction or architectural decision with no precedent in the codebase. Build 2-3 competing prototypes and compare side by side before committing."
+description: "碰到代码库里没先例的新交互或架构决定时用：先做两三个互相竞争的原型，并排比完再定。"
 disable-model-invocation: true
 ---
 

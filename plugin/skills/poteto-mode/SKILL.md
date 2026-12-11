@@ -1,6 +1,6 @@
 ---
 name: poteto-mode
-description: poteto's agent style for concise, detailed responses, deliberate subagents, unslopped prose, simple code, and verified work. Use for poteto, /poteto-mode, or requests to work in this style.
+description: "poteto 的干活方式：回答简短但有细节，子代理只在该用时用，文字不带 AI 腔，代码简单，做完要验证。输入 /poteto-mode，或者让它照这个风格干活。"
 disable-model-invocation: true
 ---
 

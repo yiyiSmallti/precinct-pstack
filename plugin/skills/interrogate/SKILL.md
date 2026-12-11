@@ -1,6 +1,6 @@
 ---
 name: interrogate
-description: "Use for \"interrogate\", \"adversarial review\", \"panel review\", \"challenge this\", \"stress test this code\", \"find blind spots\", or \"tear this apart\". Adversaries try to break a change or design, and only findings proven by a run survive."
+description: "找人专门挑刺：让几个「对手」想办法把一个改动或设计搞坏，只有真跑出来证明的问题才算数。说「挑挑刺」「压力测试一下」「找找盲点」时用，或输入 /interrogate。"
 disable-model-invocation: true
 ---
 
